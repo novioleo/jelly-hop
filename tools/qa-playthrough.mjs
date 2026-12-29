@@ -44,7 +44,7 @@ async function playLog(mode, seed, label) {
   check(JSON.stringify(stateCols) === JSON.stringify(solution.colsTypes), `${label}: UI board matches the generated board`);
   if (mode === 'challenge') {
     const startIce = await getState();
-    check(startIce.iceTotal === 23 && startIce.iceRemaining === 23 && startIce.rotations === 0, `${label}: challenge starts with 23 intact ice blocks`, JSON.stringify(startIce));
+    check(startIce.iceTotal === 6 && startIce.iceRemaining === 6 && startIce.rotations === 0, `${label}: challenge starts with 6 intact ice blocks`, JSON.stringify(startIce));
   }
   let steps = 0;
   let rotations = 0;
@@ -102,7 +102,7 @@ try {
   check(again.result === null && again.seed !== tutorial.end.seed && again.boardCount === 26 && again.moves === 0, 'again starts a fresh random tutorial board');
   check(await page.evaluate(`document.getElementById('resultOverlay').hidden`), 'again hides the result dialog');
 
-  // 3. Full 15x15 challenge is solvable through real UI events as well.
+  // 3. Full 8x8 challenge is solvable through real UI events as well.
   const challenge = await playLog('challenge', 19000057, 'challenge win');
   await page.screenshot(resolve(preview, 'win-challenge-reduced.png'));
   await page.evaluate(`document.getElementById('resultHome').click()`);
@@ -168,7 +168,7 @@ try {
   await page.evaluate(`document.getElementById('resultAgain').click()`);
   await page.waitFor(`(() => { const s=window.__JELLY_DEBUG__.getState(); return s.active && !s.locked; })()`, 3000, 12);
   const afterLoseAgain = await getState();
-  check(afterLoseAgain.result === null && afterLoseAgain.seed !== beforeAgainSeed && afterLoseAgain.boardCount === 168 && afterLoseAgain.trayLength === 0, 'loss dialog retry shuffles a fresh challenge board');
+  check(afterLoseAgain.result === null && afterLoseAgain.seed !== beforeAgainSeed && afterLoseAgain.boardCount === 48 && afterLoseAgain.trayLength === 0, 'loss dialog retry shuffles a fresh challenge board');
 
   check(page.exceptions.length === 0, 'no uncaught page exceptions', page.exceptions.join(' | '));
 } finally {

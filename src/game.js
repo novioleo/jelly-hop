@@ -18,9 +18,9 @@
     },
     challenge: {
       key: 'challenge',
-      n: 15,
+      n: 8,
       m: ALL_KEYS.length,
-      total: Math.floor((15 * 15 * 0.75) / 2) * 2,
+      total: Math.floor((8 * 8 * 0.75) / 2) * 2,
       types: ALL_KEYS,
       label: '挑战',
     },
@@ -300,6 +300,36 @@
   // forward rotations of the solution — ten guaranteed 90° turns before the
   // first pick. That gives the ice system plenty of real movement to use.
   function generateRotationRich(n, m, target, rng, log = null, rotations = 10) {
+    if (target < 2 * m || (target - 2 * m) % 2 !== 0) return null;
+    const extraPairs = (target - 2 * m) / 2;
+    if (extraPairs > m) return null;
+    // 24 distinct pair types on 8×8: every image gets one pair, and six
+    // randomly chosen images get a second pair (so counts are 2 or 4).
+    const allTypes = Array.from({ length: m }, (_, i) => i);
+    const bonusTypes = allTypes.slice();
+    shuffleInPlace(bonusTypes, rng);
+    const pairTypes = [...allTypes, ...bonusTypes.slice(0, extraPairs)];
+    shuffleInPlace(pairTypes, rng);
+    // Open 2–4 different types (tray size peaks at 4), then close them in a
+    // shuffled order. This keeps the candidate tray legal on every reverse
+    // step while avoiding same-type neighbours in the generated board.
+    const chunks = [];
+    while (pairTypes.length) {
+      const remain = pairTypes.length;
+      const sizes = [2, 3, 4].filter((k) => k <= remain && remain - k !== 1);
+      const k = sizes.length ? sizes[Math.floor(rng() * sizes.length)] : remain;
+      chunks.push(pairTypes.splice(0, k));
+    }
+    const clickTypes = [];
+    for (const chunk of chunks) {
+      for (const t of chunk) clickTypes.push(t);
+      const closing = shuffleInPlace(chunk.slice(), rng);
+      if (closing.length > 1 && closing[0] === chunk[chunk.length - 1]) {
+        [closing[0], closing[1]] = [closing[1], closing[0]];
+      }
+      for (const t of closing) clickTypes.push(t);
+    }
+    if (clickTypes.length !== target) return null;
     let cols = Array.from({ length: n }, () => []);
     let tray = [];
     let occ = 0;
@@ -308,16 +338,7 @@
       const hs = cols.map((s) => s.length);
       const order = monotonicHeights(hs);
       if (!order) return null;
-      const rem = target - occ;
-      let x;
-      if (rem <= 4) {
-        if (rem === 0) break;
-        if (tray.length > rem) return null;
-        if (tray.length === 0 && rem < 2) return null;
-        x = tray.length ? tray[Math.floor(rng() * tray.length)] : Math.floor(rng() * m);
-      } else {
-        x = tray.length && rng() < 0.45 ? tray[Math.floor(rng() * tray.length)] : Math.floor(rng() * m);
-      }
+      const x = clickTypes[occ];
       const allowed = [];
       for (let c = 0; c < n; c++) {
         if (order === 'asc') {
@@ -334,7 +355,7 @@
       const pool = allowed.filter((c) => hs[c] === minH);
       const c = pool[Math.floor(rng() * pool.length)];
       const r = reverseClick(cols, tray, c, x, n);
-      if (!r) continue;
+      if (!r) return null;
       cols = r.cols; tray = r.tray; occ++;
       if (log) log.push({ kind: 'click', col: c, type: x });
     }

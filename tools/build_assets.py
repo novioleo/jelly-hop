@@ -36,7 +36,7 @@ ICON_SPECS = [
     ("doodle", "1142436630521507233.jpg", "涂鸦兔", ["#ffa6c9", "#ffe0ee", "#b85883"]),
     ("lilac", "759278818476795092.jpg", "紫帽兔", ["#b391d6", "#ecdcff", "#72509a"]),
     ("marshmallow", "759278818477038312.jpg", "棉花糖", ["#efd3a4", "#fff4db", "#ad8251"]),
-    # New pictures added for the expanded 15 × 15 challenge.
+    # New pictures added for the full-image challenge set.
     ("bluebow", "1028509633680172003.jpg", "蓝蝴蝶结", ["#55d6e7", "#bcffff", "#187e98"]),
     ("pawup", "1098737640386544370.jpg", "举爪爪", ["#a7b9e8", "#e5e9ff", "#596a99"]),
     ("strawberry", "1103663452472500408.jpg", "草莓兔", ["#ff6b80", "#ffd1d7", "#ad3148"]),

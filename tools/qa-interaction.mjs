@@ -165,7 +165,7 @@ try {
   await waitUnlocked();
   await sleep(100);
   s = await getState();
-  check(s.mode === 'challenge' && s.n === 15 && s.typeKeys.length === 18 && s.boardCount === 168, 'challenge is 15x15, 18 types, 168 tiles');
+  check(s.mode === 'challenge' && s.n === 8 && s.typeKeys.length === 18 && s.boardCount === 48, 'challenge is 8x8, 18 types, 48 tiles');
   const counts = await page.evaluate(`(() => { const s=window.__JELLY_DEBUG__.getState(); const c={}; s.board.flat().forEach(t=>{if(t)c[t.type]=(c[t.type]||0)+1}); return c; })()`);
   check(Object.keys(counts).length === 18 && Object.values(counts).every((n) => n % 2 === 0), 'every one of the 18 image types appears an even number of times', JSON.stringify(counts));
   await page.screenshot(resolve(preview, '09-challenge-fresh.png'));
@@ -175,8 +175,8 @@ try {
   await sleep(200);
   const mask16 = await page.evaluate(`(() => { const m=document.getElementById('noReachMask'); return {show:m.classList.contains('is-show'), opacity:Number(getComputedStyle(m).opacity), denied:document.querySelectorAll('#boardGrid .cell.is-denied').length}; })()`);
   const challengeAfterDeny = await getState();
-  check(mask16.show && mask16.opacity > .85 && mask16.denied === 1, 'the unreachable-row mask also works on the 15x15 challenge board', JSON.stringify(mask16));
-  check(challengeAfterDeny.moves === challengeBeforeDeny.moves && challengeAfterDeny.boardCount === 168 && !challengeAfterDeny.locked, 'a denied challenge tap preserves the board and game state');
+  check(mask16.show && mask16.opacity > .85 && mask16.denied === 1, 'the unreachable-row mask also works on the 8x8 challenge board', JSON.stringify(mask16));
+  check(challengeAfterDeny.moves === challengeBeforeDeny.moves && challengeAfterDeny.boardCount === 48 && !challengeAfterDeny.locked, 'a denied challenge tap preserves the board and game state');
   await page.screenshot(resolve(preview, '13-challenge-denied-mask.png'));
   await sleep(1200);
   check(page.exceptions.length === 0, 'no uncaught page exceptions', page.exceptions.join(' | '));

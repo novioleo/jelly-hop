@@ -712,7 +712,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   --board-pad: clamp(5px, 2%, 8px);
   --cell-gap: clamp(1px, .35vw, 1.5px);
   --frame-radius: clamp(12px, 4.4%, 22px);
-  --row-space: 6.6667%;
+  --row-space: 12.5%;
 }
 .topbar {
   position: relative;

@@ -32,7 +32,7 @@ try {
   await waitUnlocked();
   await sleep(80);
   let st = await getState();
-  check(st.iceTotal === 23 && st.iceRemaining === 23, 'challenge starts with round(15×15×0.1) = 23 ice blocks', JSON.stringify(st));
+  check(st.iceTotal === 6 && st.iceRemaining === 6, 'challenge starts with round(8×8×0.1) = 6 ice blocks', JSON.stringify(st));
   const iceData = await page.evaluate(`(() => {
     const s=window.__JELLY_DEBUG__.getState(); const tiles=[]; let bottom=null; let any=null;
     for(let r=0;r<s.n;r++) for(let c=0;c<s.n;c++){const t=s.board[r][c]; if(t&&t.iceLeft>0){ tiles.push({id:t.id,left:t.iceLeft,max:t.iceMax,r,c}); if(!any) any={r,c,left:t.iceLeft}; if(r===s.n-1&&!bottom) bottom={r,c,left:t.iceLeft}; }}
@@ -41,7 +41,7 @@ try {
     const badges=dom.map(t=>({left:Number(t.dataset.iceLeft),badge:t.querySelector('.ice-badge')?.textContent.trim()||''}));
     return {tiles,tiers,bottom,any,domCount:dom.length,badges};
   })()`);
-  check(iceData.domCount === 23, '23 tiles render an ice shell', `${iceData.domCount}`);
+  check(iceData.domCount === 6, '6 tiles render an ice shell', `${iceData.domCount}`);
   check(Boolean(iceData.tiers[1] && iceData.tiers[3] && iceData.tiers[5]), 'ice blocks randomly include 1-hit, 3-hit and 5-hit tiers', JSON.stringify(iceData.tiers));
   check(iceData.tiles.every(t => [1,3,5].includes(t.max) && t.left === t.max), 'each ice block starts intact at its randomly assigned tier');
   check(iceData.badges.every((b, i) => b.badge === String(b.left)), 'ice badges show the remaining crack count', JSON.stringify(iceData.badges.slice(0, 6)));
@@ -51,7 +51,7 @@ try {
   let target = iceData.bottom || iceData.any;
   check(Boolean(target), 'there is a frozen tile available for the hint test');
   const beforeHint = await getState();
-  const tc = await centerOf(target.r === 14
+  const tc = await centerOf(target.r === 7
     ? `document.querySelector('#boardGrid .tile.can-pick[data-col="${target.c}"]')`
     : `document.querySelector('#boardGrid .cell[data-r="${target.r}"][data-c="${target.c}"]')`);
   await page.click(tc.x, tc.y);
@@ -116,14 +116,14 @@ try {
   await sleep(80);
   st = await getState();
   const noIce = await page.evaluate(`({shells:document.querySelectorAll('#boardGrid .tile.is-ice').length, remaining:window.__JELLY_DEBUG__.getState().iceRemaining})`);
-  check(st.rotations === 10 && st.iceRemaining === 0 && noIce.shells === 0 && noIce.remaining === 0, 'ten verified displacements shatter all 23 ice blocks before the first pick', JSON.stringify({ st, noIce }));
-  check(st.boardCount === 168 && st.moves === 0 && st.trayLength === 0, 'the board is still complete after the ice-clearing opening chain');
+  check(st.rotations === 10 && st.iceRemaining === 0 && noIce.shells === 0 && noIce.remaining === 0, 'ten verified displacements shatter all 6 ice blocks before the first pick', JSON.stringify({ st, noIce }));
+  check(st.boardCount === 48 && st.moves === 0 && st.trayLength === 0, 'the board is still complete after the ice-clearing opening chain');
   await page.screenshot(resolve(preview, 'ice-cleared.png'));
   const pick = await page.evaluate(`(() => { const t=document.querySelector('#boardGrid .tile.can-pick'); const r=t.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2,ice:t.classList.contains('is-ice')}; })()`);
   await page.click(pick.x, pick.y);
   await waitUnlocked();
   st = await getState();
-  check(!pick.ice && st.moves === 1 && st.boardCount === 167 && st.trayLength === 1, 'after its ice is gone, a jelly can be picked normally');
+  check(!pick.ice && st.moves === 1 && st.boardCount === 47 && st.trayLength === 1, 'after its ice is gone, a jelly can be picked normally');
   check(page.exceptions.length === 0, 'no uncaught page exceptions', page.exceptions.join(' | '));
 } finally {
   await browser.close();

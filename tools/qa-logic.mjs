@@ -12,7 +12,7 @@ try {
   await page.navigate(url);
   const result = await page.evaluate(`(() => {
     const D = window.__JELLY_DEBUG__;
-    const out = { levels: {}, generated: [], rules: {}, ice: { target: D.iceTargetCount(15) }, failures: [] };
+    const out = { levels: {}, generated: [], rules: {}, ice: { target: D.iceTargetCount(D.LEVELS.challenge.n) }, failures: [] };
     for (const mode of ['tutorial', 'challenge']) {
       const L = D.LEVELS[mode];
       const cap = L.n * L.n * 0.75;

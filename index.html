@@ -724,7 +724,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   --board-pad: clamp(5px, 2%, 8px);
   --cell-gap: clamp(1px, .35vw, 1.5px);
   --frame-radius: clamp(12px, 4.4%, 22px);
-  --row-space: 6.6667%;
+  --row-space: 12.5%;
 }
 .topbar {
   position: relative;
@@ -1709,12 +1709,12 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
             </span>
           </button>
 
-          <button class="mode-card challenge" type="button" data-mode="challenge" aria-label="开始正式挑战，15乘15，18种果冻">
+          <button class="mode-card challenge" type="button" data-mode="challenge" aria-label="开始正式挑战，8乘8，18种果冻">
             <span class="mode-copy">
               <span class="mode-kicker">大棋盘 · CHALLENGE</span>
               <span class="mode-title">正式挑战</span>
-              <span class="mode-chips"><b>15 × 15</b><b>18 种果冻</b><b>168 颗</b></span>
-              <span class="mode-desc">满墙冰封果冻，转一转，碎冰再摘。</span>
+              <span class="mode-chips"><b>8 × 8</b><b>18 种果冻</b><b>48 颗</b></span>
+              <span class="mode-desc">满盘冰封果冻，转一转，碎冰再摘。</span>
             </span>
             <span class="mode-side" aria-hidden="true">
               <span class="mini-fan" data-icons="strawberry,bluebow,berryroll,pillow"></span>
@@ -1914,9 +1914,9 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     },
     challenge: {
       key: 'challenge',
-      n: 15,
+      n: 8,
       m: ALL_KEYS.length,
-      total: Math.floor((15 * 15 * 0.75) / 2) * 2,
+      total: Math.floor((8 * 8 * 0.75) / 2) * 2,
       types: ALL_KEYS,
       label: '挑战',
     },
@@ -2196,6 +2196,36 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   // forward rotations of the solution — ten guaranteed 90° turns before the
   // first pick. That gives the ice system plenty of real movement to use.
   function generateRotationRich(n, m, target, rng, log = null, rotations = 10) {
+    if (target < 2 * m || (target - 2 * m) % 2 !== 0) return null;
+    const extraPairs = (target - 2 * m) / 2;
+    if (extraPairs > m) return null;
+    // 24 distinct pair types on 8×8: every image gets one pair, and six
+    // randomly chosen images get a second pair (so counts are 2 or 4).
+    const allTypes = Array.from({ length: m }, (_, i) => i);
+    const bonusTypes = allTypes.slice();
+    shuffleInPlace(bonusTypes, rng);
+    const pairTypes = [...allTypes, ...bonusTypes.slice(0, extraPairs)];
+    shuffleInPlace(pairTypes, rng);
+    // Open 2–4 different types (tray size peaks at 4), then close them in a
+    // shuffled order. This keeps the candidate tray legal on every reverse
+    // step while avoiding same-type neighbours in the generated board.
+    const chunks = [];
+    while (pairTypes.length) {
+      const remain = pairTypes.length;
+      const sizes = [2, 3, 4].filter((k) => k <= remain && remain - k !== 1);
+      const k = sizes.length ? sizes[Math.floor(rng() * sizes.length)] : remain;
+      chunks.push(pairTypes.splice(0, k));
+    }
+    const clickTypes = [];
+    for (const chunk of chunks) {
+      for (const t of chunk) clickTypes.push(t);
+      const closing = shuffleInPlace(chunk.slice(), rng);
+      if (closing.length > 1 && closing[0] === chunk[chunk.length - 1]) {
+        [closing[0], closing[1]] = [closing[1], closing[0]];
+      }
+      for (const t of closing) clickTypes.push(t);
+    }
+    if (clickTypes.length !== target) return null;
     let cols = Array.from({ length: n }, () => []);
     let tray = [];
     let occ = 0;
@@ -2204,16 +2234,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       const hs = cols.map((s) => s.length);
       const order = monotonicHeights(hs);
       if (!order) return null;
-      const rem = target - occ;
-      let x;
-      if (rem <= 4) {
-        if (rem === 0) break;
-        if (tray.length > rem) return null;
-        if (tray.length === 0 && rem < 2) return null;
-        x = tray.length ? tray[Math.floor(rng() * tray.length)] : Math.floor(rng() * m);
-      } else {
-        x = tray.length && rng() < 0.45 ? tray[Math.floor(rng() * tray.length)] : Math.floor(rng() * m);
-      }
+      const x = clickTypes[occ];
       const allowed = [];
       for (let c = 0; c < n; c++) {
         if (order === 'asc') {
@@ -2230,7 +2251,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       const pool = allowed.filter((c) => hs[c] === minH);
       const c = pool[Math.floor(rng() * pool.length)];
       const r = reverseClick(cols, tray, c, x, n);
-      if (!r) continue;
+      if (!r) return null;
       cols = r.cols; tray = r.tray; occ++;
       if (log) log.push({ kind: 'click', col: c, type: x });
     }
