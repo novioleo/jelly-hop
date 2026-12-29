@@ -49,6 +49,7 @@ try {
   check(s.trayLength === 0 && s.active && !s.locked, 'tutorial starts unlocked with empty tray');
   const initialHints = await page.evaluate(`document.querySelectorAll('#boardGrid .cell.is-hint').length`);
   check(initialHints === s.bottom.filter((x) => x !== null).length && initialHints > 0, 'tutorial highlights all pickable bottom-row jelly tiles', `${initialHints}`);
+  await page.waitFor(`(() => { const a=window.__JELLY_DEBUG__.sound(); return a.bgmStatus==='ready' && !a.bgmPaused && a.bgmCurrentTime>0.05; })()`, 6000, 30);
   let sound = await page.evaluate(`window.__JELLY_DEBUG__.sound()`);
   check(!sound.paused && sound.currentTime > 0 && sound.clickBufferReady, 'BGM starts and click buffer is ready', JSON.stringify(sound));
   await sleep(300);
@@ -100,6 +101,14 @@ try {
 
   // Pick a matching tile to verify pair removal and tray compaction.
   const wanted = s.tray[0];
+  let prePairRotations = 0;
+  while (prePairRotations < 4 && !(await page.evaluate(`Boolean(document.querySelector('#boardGrid .tile.can-pick[data-type="${wanted}"]'))`))) {
+    await clickReal(`document.querySelector('.rot-btn.rot-cw')`);
+    await waitUnlocked();
+    await sleep(70);
+    prePairRotations++;
+  }
+  check(prePairRotations < 4, 'a matching tutorial tile is reachable, rotating first when necessary', `rotations=${prePairRotations}`);
   await clickReal(`document.querySelector('#boardGrid .tile.can-pick[data-type="${wanted}"]')`);
   await sleep(250);
   await page.screenshot(resolve(preview, '06-tutorial-pair-popping.png'));
@@ -110,7 +119,7 @@ try {
   const coach = await page.evaluate(`document.getElementById('coachText').textContent`);
   check(coach.includes('旋转'), 'tutorial prompts the first rotation after a pair', coach);
   const glow = await page.evaluate(`document.querySelectorAll('.rot-btn.coach-glow').length`);
-  check(glow === 2, 'both rotation buttons glow in the tutorial step');
+  check(glow === (prePairRotations === 0 ? 2 : 0), prePairRotations === 0 ? 'both rotation buttons glow in the tutorial step' : 'after an earlier rotation the tutorial moves on to open practice');
 
   // Rotate CW with a real click; capture mid-spin and verify the pure matrix result.
   const beforeRot = await page.evaluate(`(() => { const s=window.__JELLY_DEBUG__.getState(); return JSON.parse(JSON.stringify(s.board)); })()`);
@@ -121,7 +130,7 @@ try {
   await waitUnlocked();
   await sleep(80);
   s = await getState();
-  check(s.rotations === 1 && s.boardCount === beforeRotCount, 'CW rotate completes and keeps the tile count');
+  check(s.rotations === prePairRotations + 1 && s.boardCount === beforeRotCount, 'CW rotate completes and keeps the tile count');
   const rotateMatches = await page.evaluate(`(() => { const D=window.__JELLY_DEBUG__; const s=D.getState(); const expected=D.rotateBoardWithGravity(${JSON.stringify(beforeRot)}, 6, 'cw'); const ids=(b)=>b.map(row=>row.map(t=>t?t.id:null)); return JSON.stringify(ids(s.board)) === JSON.stringify(ids(expected)); })()`);
   check(rotateMatches, 'CW rotation + gravity matches the pure rule implementation');
   await page.screenshot(resolve(preview, '08-tutorial-after-rotate.png'));

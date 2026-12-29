@@ -7,7 +7,9 @@
 - **GitHub Pages 在线玩：** <https://novioleo.github.io/jelly-hop/>
 - **GitHub 仓库：** <https://github.com/novioleo/jelly-hop>
 
-直接用手机或电脑浏览器打开 GitHub Pages 链接即可，不需要下载或安装任何东西。仓库根目录的 `index.html` 是 Pages 入口，内容和 `dist/index.html` 完全相同。页面本身仍是一个可离线运行的自包含 HTML：即使把 `index.html` 或 `dist/兔兔果冻棋.html` 单独保存到本地，双击也能玩。
+直接用手机或电脑浏览器打开 GitHub Pages 链接即可，不需要下载或安装任何东西。仓库根目录的 `index.html` 是在线精简入口：首屏约 **520 KB**，18 张图标和点击音效全部内嵌，先保证界面与图片即时可用；约 1.8 MB 的 BGM 不放进首屏，而是等界面绘制完成后以低优先级从 `assets/audio/bgm.m4a` 后台下载，完整就绪后才开始播放，下载期间仍可正常进入关卡、点按和旋转。声音按钮右下角会显示一个后台下载小圆环。
+
+`dist/兔兔果冻棋.html` 仍是**单文件完全离线版**（约 2.8 MB，内含 BGM、图标与音效），适合下载到本地后完全没有网络时使用；它也会在首屏绘制完成后才初始化并播放 BGM。
 
 ## 直接开玩
 
@@ -68,17 +70,19 @@
 - **BGM**：一个独立的循环 `HTMLAudioElement`，使用素材 `Bilibili BV1HP4y1C7Lc · 5.いつも何度でも - bibz.me - 音质.m4a`（3 分 12 秒），只由自己的音量渐入／渐出控制。
 - **音效**：全部走独立的 Web Audio 图（`AudioContext` → `sfxGain` → 输出）。用户提供的点击音效 `像果冻一样变出来_爱给网_aigei_com.mp3` 被解码成 `AudioBuffer` 后按需触发；旋转轻扫、配对风铃、胜利琶音、失败低音、「够不到」提示音、碎冰声和完全碎裂的冰晶声由独立振荡器合成。
 
-两套音频、18 个图标均以 data URI 内嵌在最终 HTML 中。首次进入关卡时，BGM 与音效上下文都由同一次用户手势启动。开启「减少动态效果」（`prefers-reduced-motion`）时仍可正常运行，只是跳过大部分过渡与彩纸。
+18 个图标始终以 data URI 内嵌在首屏 HTML 中；点击音效（约 21 KB）也内嵌并由离线 `OfflineAudioContext` 提前解码。在线入口的 BGM 是独立资源：首屏 `load` 事件结束后，页面才通过 `requestIdleCallback` 发起 `fetch(..., {priority:'low', cache:'force-cache'})`，按块读取并报告下载进度；全部字节下载为 Blob 后挂到 `<audio>` 上，等到 `canplaythrough` 才触发播放。若此时因为已经离开用户手势而被浏览器拦截，下一次点按／按键会自动续播。在线 BGM 请求不会阻塞按钮、棋盘、图片或音效。
+
+单文件离线版没有外部请求可延后，BGM 字节仍内嵌在同一文件里，但音频初始化同样会延后到首屏绘制之后。首次进入关卡时音效上下文由用户手势启动；开启「减少动态效果」（`prefers-reduced-motion`）时仍可正常运行，只是跳过大部分过渡与彩纸。
 
 ## 项目结构
 
 ```text
 jelly-stack/
-├─ index.html                ← GitHub Pages 入口（与 dist/index.html 相同）
+├─ index.html                ← GitHub Pages 在线入口（约 520 KB，BGM 后台加载）
 ├─ .nojekyll                 ← 让 GitHub Pages 原样发布静态文件
 ├─ dist/
-│  ├─ 兔兔果冻棋.html        ← 最终交付：单文件离线版
-│  └─ index.html             ← 同一内容的 index 入口
+│  ├─ 兔兔果冻棋.html        ← 单文件完全离线版（约 2.8 MB，内嵌 BGM）
+│  └─ index.html             ← 与离线单文件版相同的 index 入口
 ├─ assets/
 │  ├─ icons/                 ← 18 张 256px、圆角羽化 WebP 与 meta.json
 │  └─ audio/                 ← bgm.m4a、click.mp3 的工程副本（构建时内嵌）
@@ -103,7 +107,7 @@ python tools/build_assets.py
 python tools/build_html.py
 ```
 
-只修改 `src/` 后，运行第二条命令即可重新生成 `dist/兔兔果冻棋.html`，并同步更新仓库根目录的 Pages 入口 `index.html` 与 `.nojekyll`。最终文件约 2.8 MB，其中约 2.4 MB 是内嵌的 M4A 音乐。
+只修改 `src/` 后，运行第二条命令即可同时重新生成：GitHub Pages 用的在线轻量入口根 `index.html`（约 520 KB，不内嵌 BGM）、以及 `dist/兔兔果冻棋.html` 单文件完全离线版（约 2.8 MB，内嵌约 2.4 MB base64 M4A 音乐）。
 
 ## 已执行的验收
 
@@ -113,11 +117,12 @@ python tools/build_html.py
 - `qa-interaction.mjs`：主页无兔子形象；鼠标真点按开局、上方元素不可点蒙版、点后上方元素精确下移占领原位；摘取飞入、配对消失、候选队列前移；旋转矩阵校验；BGM 在点击与旋转音效期间持续前进、音量不被压低；音效独立计数；静音与恢复接着原进度播放；重来随机、返回选关；挑战为 15 × 15、全部 18 种图像均出现且数量为偶数。
 - `qa-playthrough.mjs`：减少动态模式下用真实 DOM 点击完整通关教程（26 步、1 次旋转）与挑战（168 步、**10 次旋转**）；挑战在第一次摘取前 23 块冰封果冻全部碎完，胜利时步数／配对数正确；另实测 4 格候选配对自救与第 5 个不同元素触发失败、失败后再来一把（候选格测试前先用开局的 10 次旋转清空冰层）。
 - `qa-ice.mjs`：检验 23 块冰封果冻、三档层数与冰角数字；点按未碎冰封果冻只弹「先旋转碎冰吧」蒙版而不摘取；逐块核对一次旋转后的冰层变化严格等于“位移 > 5 才减 1”；核对碎冰扫光与向下冰屑的数量、以及事件按从最上行到最下行排序；验证 10 次旋转后全部冰层消失、随后可正常摘取。
+- `qa-online.mjs`：在本机启动一个专门拖慢 BGM 响应的静态服务器来模拟慢网。检查在线 HTML 小于 700 KB 且不含 BGM 数据；BGM 请求在 HTML 交付后才发起；下载期间菜单、18 张内嵌图片、教程开局和第一次摘取都已完成；BGM 就绪前保持暂停、就绪后才开始播放并自动隐藏下载圆环；确认没有额外的图片请求。
 - `qa-extra.mjs`：玩法说明弹窗（5 条规则）与 Esc 关闭；真实触摸点按；点按动画期间的重复触摸被忽略；阻断全部 HTTP(S) 后离线重载仍可玩且无外链资源；正常动态下最后一击、胜利彩纸、单行胜利文案；静音偏好跨重载保持。
 - `qa-layout.mjs`：320×480 起共 10 种视口 × 两个难度，全部内容完整落在屏幕内，无横向溢出，提示文字不被截断。
 - 生成器压力检查：额外生成并校验 80 个教程种子与 220 个挑战种子，全部满足总数上限、18 种全部出现、每种数量为偶数、倒放路径可完整通关；220 个挑战种子全部有 10 次开局旋转、23 块可碎的冰封果冻且三档齐全。
 
-最近一次全套检查：`LOGIC OK`、`INTERACTION OK`、`PLAYTHROUGH OK`、`EXTRA OK`、`LAYOUT OK`、`ICE OK`。
+最近一次全套检查：`LOGIC OK`、`INTERACTION OK`、`PLAYTHROUGH OK`、`EXTRA OK`、`LAYOUT OK`、`ICE OK`、`ONLINE LOAD OK`。除 `qa-online.mjs` 外，其余验收都针对单文件离线版 `dist/兔兔果冻棋.html`；两者共用同一份 `src/` 与构建逻辑。
 
 ## 操作小贴士
 

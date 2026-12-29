@@ -445,6 +445,9 @@
     let decodingClick = null;
     let pendingClick = null;
     let bgmWanted = false;
+    let bgmStatus = 'idle';
+    let bgmProgress = 0;
+    let bgmObjectUrl = null;
     let sfxCount = 0;
     const BGM_VOLUME = 0.42;
     const SFX_LEVEL = 0.86;
@@ -454,7 +457,22 @@
       $$('.js-sound-btn').forEach((btn) => {
         btn.setAttribute('aria-pressed', String(enabled));
         btn.setAttribute('aria-label', enabled ? '关闭声音' : '打开声音');
-        btn.title = enabled ? '关闭声音' : '打开声音';
+      });
+      syncBgmUi();
+    }
+    function syncBgmUi() {
+      const loading = bgmStatus === 'loading';
+      document.body.classList.toggle('bgm-loading', loading);
+      document.body.classList.toggle('bgm-ready', bgmStatus === 'ready');
+      document.body.classList.toggle('bgm-error', bgmStatus === 'error');
+      $$('.js-sound-btn').forEach((btn) => {
+        btn.classList.toggle('is-bgm-loading', loading);
+        btn.setAttribute('aria-busy', String(loading));
+        btn.dataset.bgmStatus = bgmStatus;
+        btn.dataset.bgmProgress = loading ? String(Math.round(bgmProgress * 100)) : '';
+        if (loading) btn.title = `背景音乐下载中 ${Math.round(bgmProgress * 100)}%（点击${enabled ? '静音' : '开启声音'}）`;
+        else if (bgmStatus === 'error') btn.title = '背景音乐加载失败，音效仍可用';
+        else btn.title = enabled ? '关闭声音' : '打开声音';
       });
     }
     function dataUriToArrayBuffer(uri) {
@@ -464,12 +482,23 @@
       return bytes.buffer;
     }
     function init() {
-      bgm = new Audio(ASSETS.audio.bgm);
+      bgm = new Audio();
       bgm.loop = true;
-      bgm.preload = 'auto';
+      bgm.preload = 'none';
       bgm.volume = 0;
-      try { bgm.load(); } catch { /* audio may be lazy on some browsers */ }
+      bgm.addEventListener('canplaythrough', onBgmCanPlay);
+      bgm.addEventListener('error', onBgmError);
+      bgmStatus = 'idle';
+      bgmProgress = 0;
       applyButtons();
+      // If playback was queued before the background download finished and
+      // the browser blocked delayed autoplay, the next real gesture retries.
+      const resumeOnGesture = () => {
+        if (!enabled || !bgmWanted || !bgm || bgmStatus !== 'ready' || !bgm.paused) return;
+        attemptBgmPlay();
+      };
+      window.addEventListener('pointerdown', resumeOnGesture, { capture: true, passive: true });
+      window.addEventListener('keydown', resumeOnGesture, { capture: true, passive: true });
       // Decode the supplied click up front in an OfflineAudioContext so the
       // first tap is instantaneous, without starting any autoplay-restricted
       // audio context before the player touches the screen.
@@ -481,7 +510,6 @@
           if (p && p.then) p.then((buffer) => { clickBuffer = buffer; flushPendingClick(); }).catch(() => {});
         }
       } catch { /* the context will decode it on the first tap instead */ }
-      if (!bgm.paused) bgm.pause();
     }
     function ensureSfxContext() {
       if (!ctx) {
@@ -533,16 +561,107 @@
         }
       }, 30);
     }
-    function startBgm() {
-      if (!enabled || !bgm) return;
-      bgmWanted = true;
+    function onBgmCanPlay() {
+      if (bgmStatus !== 'ready') {
+        bgmStatus = 'ready';
+        bgmProgress = 1;
+        syncBgmUi();
+      }
+      if (bgmWanted) attemptBgmPlay();
+    }
+    function onBgmError() {
+      if (bgmStatus === 'ready') return;
+      bgmStatus = 'error';
+      syncBgmUi();
+    }
+    function attemptBgmPlay() {
+      if (!enabled || !bgmWanted || !bgm || bgmStatus !== 'ready') return;
       if (bgm.paused) {
         try {
           const p = bgm.play();
-          if (p && p.catch) p.catch(() => {});
-        } catch { /* retried on the next gesture */ }
+          if (p && p.catch) p.catch(() => { /* retried by the next gesture */ });
+        } catch { /* retried by the next gesture */ }
       }
       fade(bgm, BGM_VOLUME, 900);
+    }
+    function finishBgmBlob(blob) {
+      if (!bgm) return;
+      const previous = bgmObjectUrl;
+      bgmObjectUrl = URL.createObjectURL(blob);
+      bgm.preload = 'auto';
+      bgm.src = bgmObjectUrl;
+      try { bgm.load(); } catch { /* the ready event will handle it */ }
+      if (previous) setTimeout(() => URL.revokeObjectURL(previous), 1200);
+    }
+    // Called only after the first paint. Icons and click sounds are already in
+    // the page; the big BGM payload is a low-priority background download and
+    // playback starts only after the whole file is ready.
+    function preloadBgm() {
+      if (!bgm || bgmStatus === 'loading' || bgmStatus === 'ready' || bgmStatus === 'error') return;
+      bgmStatus = 'loading';
+      bgmProgress = 0;
+      syncBgmUi();
+      const src = ASSETS.audio.bgm;
+      if (typeof src !== 'string') return;
+      if (src.startsWith('data:')) {
+        // Offline single-file build: the bytes are already local.
+        bgm.preload = 'auto';
+        bgm.src = src;
+        try { bgm.load(); } catch { bgmStatus = 'error'; syncBgmUi(); }
+        return;
+      }
+      if (typeof fetch !== 'function') {
+        bgm.preload = 'auto';
+        bgm.src = src;
+        try { bgm.load(); } catch { bgmStatus = 'error'; syncBgmUi(); }
+        return;
+      }
+      fetch(src, { priority: 'low', cache: 'force-cache' })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`BGM HTTP ${response.status}`);
+          const total = Number(response.headers.get('content-length')) || 0;
+          if (!response.body || !response.body.getReader || !total) {
+            const blob = await response.blob();
+            bgmProgress = 1;
+            syncBgmUi();
+            finishBgmBlob(blob);
+            return;
+          }
+          const reader = response.body.getReader();
+          const chunks = [];
+          let received = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.length;
+            bgmProgress = Math.min(1, received / total);
+            syncBgmUi();
+          }
+          finishBgmBlob(new Blob(chunks, { type: response.headers.get('content-type') || 'audio/mp4' }));
+        })
+        .catch(() => {
+          // Let the browser's own media loader retry in the background.
+          try {
+            bgm.preload = 'auto';
+            bgm.src = src;
+            bgm.load();
+            syncBgmUi();
+          } catch {
+            bgmStatus = 'error';
+            syncBgmUi();
+          }
+        });
+    }
+    function startBgm() {
+      if (!enabled || !bgm) return;
+      bgmWanted = true;
+      if (bgmStatus === 'ready') attemptBgmPlay();
+      else if (bgmStatus === 'idle') preloadBgm();
+    }
+    function resumeIfWanted() {
+      if (!enabled || !bgmWanted) return;
+      if (bgmStatus === 'ready') attemptBgmPlay();
     }
     function stopBgm() {
       bgmWanted = false;
@@ -668,12 +787,15 @@
         volume: bgm ? bgm.volume : 0,
         bgmPaused: bgm ? bgm.paused : true,
         bgmCurrentTime: bgm ? bgm.currentTime : 0,
+        bgmStatus,
+        bgmProgress: Math.round(bgmProgress * 100) / 100,
+        bgmWanted,
         sfxContextState: ctx ? ctx.state : 'none',
         clickBufferReady: Boolean(clickBuffer),
         sfxPlayed: sfxCount,
       };
     }
-    return { init, startBgm, setEnabled, toggle, playClick, fx, wake, snapshot };
+    return { init, startBgm, preloadBgm, resumeIfWanted, setEnabled, toggle, playClick, fx, wake, snapshot };
   })();
 
   /* ------------------------------------------------------------------------
@@ -1832,7 +1954,7 @@
       else if (k === 'e' || k === 'd') rotateBoard('cw');
     });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && prefs.sound !== false) Sound.startBgm();
+      if (!document.hidden) Sound.resumeIfWanted();
     });
     window.addEventListener('resize', scheduleFit);
     window.addEventListener('orientationchange', () => setTimeout(scheduleFit, 180));
@@ -1853,6 +1975,27 @@
     state.locked = true;
     menuScreen.hidden = false;
     gameScreen.hidden = true;
+    scheduleBgmBackgroundLoad();
+  }
+
+  function scheduleBgmBackgroundLoad() {
+    const kick = () => {
+      const run = () => Sound.preloadBgm();
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(run, { timeout: 1200 });
+      } else {
+        setTimeout(run, 180);
+      }
+    };
+    const afterPaint = () => {
+      if (document.readyState === 'complete') kick();
+      else window.addEventListener('load', kick, { once: true });
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => window.requestAnimationFrame(afterPaint));
+    } else {
+      setTimeout(afterPaint, 0);
+    }
   }
 
   window.__JELLY_DEBUG__ = {
