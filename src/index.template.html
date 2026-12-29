@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#083f49">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>果冻叠叠棋 · 离线果冻消除小游戏</title>
+  <style>/*__STYLES__*/</style>
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- ============================= MENU ============================= -->
+    <section id="menuScreen" class="screen menu-screen" aria-label="果冻叠叠棋首页">
+      <div class="wall-bg" aria-hidden="true">
+        <div class="wainscot"></div>
+      </div>
+      <div class="menu-inner">
+        <header class="menu-top">
+          <div class="brand-pill" aria-label="Jelly Hop">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>JELLY HOP</span>
+          </div>
+          <button class="icon-btn js-sound-btn" type="button" aria-label="关闭声音" aria-pressed="true">
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 9.3h3.2l4.3-3.6v12.6l-4.3-3.6H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M15.4 9.1a4 4 0 0 1 0 5.8M17.9 6.7a7.4 7.4 0 0 1 0 10.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 9.3h3.2l4.3-3.6v12.6l-4.3-3.6H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="m15.8 9.4 4.8 5.2m0-5.2-4.8 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </header>
+
+        <section class="menu-hero" aria-label="果冻叠叠棋">
+          <div class="hero-copy">
+            <p class="eyebrow">治愈系 · 果冻消除</p>
+            <h1 class="logo-title" aria-label="果冻叠叠棋">
+              <span>果冻</span>
+              <span class="logo-accent">叠叠棋</span>
+            </h1>
+            <p class="hero-desc">转一转，摘一摘。<br>把墙上的果冻棋清空吧。</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <span class="hero-glow"></span>
+            <div class="hero-board">
+              <div class="hero-board-grid" id="heroBoardGrid"></div>
+            </div>
+            <span class="hero-float hero-float-a" data-hero-key="scarf"></span>
+            <span class="hero-float hero-float-b" data-hero-key="wink"></span>
+            <span class="spark spark-a">✦</span>
+            <span class="spark spark-b">✧</span>
+            <span class="spark spark-c">✦</span>
+          </div>
+        </section>
+
+        <section class="mode-list" aria-label="选择关卡">
+          <button class="mode-card tutorial" type="button" data-mode="tutorial" aria-label="开始教程棋盘，6乘6，4种果冻">
+            <span class="mode-copy">
+              <span class="mode-kicker">先学一手 · TUTORIAL</span>
+              <span class="mode-title">教程棋盘</span>
+              <span class="mode-chips"><b>6 × 6</b><b>4 种果冻</b><b>轻松上手</b></span>
+              <span class="mode-desc">小棋盘，认识旋转、掉落和配对。</span>
+            </span>
+            <span class="mode-side" aria-hidden="true">
+              <span class="mini-fan" data-icons="whale,boba,mushroom,cool"></span>
+              <span class="mode-go">开始教程 <i>→</i></span>
+            </span>
+          </button>
+
+          <button class="mode-card challenge" type="button" data-mode="challenge" aria-label="开始正式挑战，15乘15，18种果冻">
+            <span class="mode-copy">
+              <span class="mode-kicker">大棋盘 · CHALLENGE</span>
+              <span class="mode-title">正式挑战</span>
+              <span class="mode-chips"><b>15 × 15</b><b>18 种果冻</b><b>168 颗</b></span>
+              <span class="mode-desc">满墙冰封果冻，转一转，碎冰再摘。</span>
+            </span>
+            <span class="mode-side" aria-hidden="true">
+              <span class="mini-fan" data-icons="strawberry,bluebow,berryroll,pillow"></span>
+              <span class="mode-go">开始挑战 <i>→</i></span>
+            </span>
+          </button>
+        </section>
+
+        <footer class="menu-foot">
+          <button id="openRules" class="link-btn" type="button" aria-label="打开玩法说明">
+            <span aria-hidden="true">?</span> 玩法说明
+          </button>
+          <span class="foot-note">每局随机洗牌 · 离线可玩</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ============================= GAME ============================= -->
+    <section id="gameScreen" class="screen game-screen" data-mode="tutorial" aria-label="游戏棋盘" hidden>
+      <div class="wall-bg" aria-hidden="true">
+        <div class="wainscot"></div>
+      </div>
+
+      <header class="topbar">
+        <button id="homeBtn" class="icon-btn" type="button" aria-label="返回选择关卡" title="返回选择关卡">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.2 11.2 12 4.7l7.8 6.5v7.1a1.3 1.3 0 0 1-1.3 1.3h-4.1v-5.2h-4.8v5.2H5.5a1.3 1.3 0 0 1-1.3-1.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="level-chip" aria-live="polite">
+          <span class="level-dot" aria-hidden="true"></span>
+          <b id="levelName">教程</b>
+          <i aria-hidden="true"></i>
+          <span id="levelMeta">6×6</span>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn js-sound-btn" type="button" aria-label="关闭声音" aria-pressed="true">
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 9.3h3.2l4.3-3.6v12.6l-4.3-3.6H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M15.4 9.1a4 4 0 0 1 0 5.8M17.9 6.7a7.4 7.4 0 0 1 0 10.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 9.3h3.2l4.3-3.6v12.6l-4.3-3.6H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="m15.8 9.4 4.8 5.2m0-5.2-4.8 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="restartBtn" class="restart-btn" type="button" aria-label="重新来一把" title="重新来一把">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19.2 8.7A8.2 8.2 0 1 0 20 14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+              <path d="M19.8 4.7v4.8H15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>重来一把</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="game-main">
+        <div class="coach" id="coach" role="status" aria-live="polite">
+          <span class="coach-star" aria-hidden="true">✦</span>
+          <span id="coachText">点一下最下面一排的果冻，把它摘下来。</span>
+        </div>
+
+        <section class="board-zone" id="boardZone" aria-label="挂在墙上的果冻棋盘">
+          <svg class="hanger" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M24 3 Q17 12 7.5 20.5" fill="none" stroke="#d8bc91" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            <path d="M76 3 Q83 12 92.5 20.5" fill="none" stroke="#d8bc91" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            <path d="M23.3 3.4 Q16.6 12.2 7 20" fill="none" stroke="#fff1d1" stroke-width=".65" stroke-linecap="round" opacity=".6" vector-effect="non-scaling-stroke"/>
+            <path d="M76.7 3.4 Q83.4 12.2 93 20" fill="none" stroke="#fff1d1" stroke-width=".65" stroke-linecap="round" opacity=".6" vector-effect="non-scaling-stroke"/>
+            <circle cx="24" cy="3.2" r="2.25" fill="#f9e3a8" stroke="#a67742" stroke-width=".75" vector-effect="non-scaling-stroke"/>
+            <circle cx="76" cy="3.2" r="2.25" fill="#f9e3a8" stroke="#a67742" stroke-width=".75" vector-effect="non-scaling-stroke"/>
+            <circle cx="23.3" cy="2.5" r=".7" fill="#fff9dd"/>
+            <circle cx="75.3" cy="2.5" r=".7" fill="#fff9dd"/>
+          </svg>
+          <div class="board-swing">
+            <div class="board-rotor" id="boardRotor">
+              <div class="board-shell" id="boardShell">
+                <div class="board-grid" id="boardGrid" role="group" aria-label="果冻棋盘，只能拿取最下面一排的果冻"></div>
+                <div class="no-reach-mask" id="noReachMask" role="status" aria-live="polite">
+                  <span class="no-reach-card">
+                    <b id="blockTitle">这排够不到呀</b>
+                    <small id="blockSub">只能摘最下面一排</small>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="tray-panel" id="trayPanel" aria-label="候选格，共5格">
+          <div class="tray-head">
+            <span class="tray-name">候选格</span>
+            <span class="tray-meta">棋盘还剩 <b id="remainCount">0</b> 颗</span>
+          </div>
+          <div class="tray-row" id="trayRow"></div>
+        </section>
+
+        <section class="controls" aria-label="旋转棋盘">
+          <button class="btn rot-btn rot-ccw" type="button" data-dir="ccw" aria-label="逆时针旋转棋盘90度">
+            <svg class="rot-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 9.2A7.8 7.8 0 1 1 6.3 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M4.8 4.4v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>逆时针</span><small>90°</small>
+          </button>
+          <button class="btn rot-btn rot-cw" type="button" data-dir="cw" aria-label="顺时针旋转棋盘90度">
+            <svg class="rot-icon rot-icon-cw" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 9.2A7.8 7.8 0 1 1 6.3 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M4.8 4.4v5.2h5.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>顺时针</span><small>90°</small>
+          </button>
+        </section>
+
+      </main>
+    </section>
+
+    <!-- ============================= DIALOGS ============================= -->
+    <div id="rulesOverlay" class="overlay rules-overlay" hidden>
+      <div class="result-card rules-card" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+        <button id="rulesClose" class="rules-close" type="button" aria-label="关闭玩法说明">×</button>
+        <p class="result-kicker">HOW TO PLAY</p>
+        <h2 id="rulesTitle">怎么玩</h2>
+        <ol class="rules-list">
+          <li>
+            <span class="rule-no">1</span>
+            <div><b>只摘最下面一排</b><p>棋盘有点高，只够得到最底下一排。摘走一颗，上面的果冻就会掉下来，填进它的位置。</p></div>
+          </li>
+          <li>
+            <span class="rule-no">2</span>
+            <div><b>候选格凑成一对</b><p>每次摘下的果冻会先放进候选格；格子里有一样的，它们就成对消失。候选格只有 5 格，放满就结束啦。</p></div>
+          </li>
+          <li>
+            <span class="rule-no">3</span>
+            <div><b>把棋盘转个 90°</b><p>按「顺时针」或「逆时针」旋转棋盘，果冻会重新落到底部。每一步都只有旋转和点按两种操作。</p></div>
+          </li>
+          <li>
+            <span class="rule-no">4</span>
+            <div><b>旋转碎冰</b><p>正式挑战有约 10% 的冰封果冻。旋转后位移超过 5 格会裂开一层冰；冰角的数字是还需碎裂的次数，碎完才能摘。点到没碎的冰块时，它会提示你继续旋转。</p></div>
+          </li>
+          <li>
+            <span class="rule-no">5</span>
+            <div><b>清空就赢了</b><p>棋盘和候选格都空了，就获得胜利。没有倒计时，慢慢想就好。</p></div>
+          </li>
+        </ol>
+        <button id="rulesOk" class="btn btn-primary rules-ok" type="button">知道啦</button>
+      </div>
+    </div>
+
+    <div id="resultOverlay" class="overlay result-overlay" data-kind="win" hidden>
+      <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+        <div class="result-emblem" aria-hidden="true">
+          <span class="emblem-spark s1">✦</span>
+          <span class="emblem-main" id="emblemMain">✦</span>
+          <span class="emblem-spark s2">✦</span>
+        </div>
+        <p class="result-kicker" id="resultKicker">JELLY CLEAR!</p>
+        <h2 id="resultTitle">清空啦！</h2>
+        <p class="result-msg" id="resultMsg">整面果冻墙都被你收好啦，清得真干净！</p>
+        <div class="result-stats" aria-label="本局数据">
+          <div class="stat"><b id="statMoves">0</b><span>摘取步数</span></div>
+          <div class="stat"><b id="statPairs">0</b><span>配对成功</span></div>
+        </div>
+        <div class="result-actions">
+          <button id="resultAgain" class="btn btn-primary" type="button">再随机来一把</button>
+          <button id="resultHome" class="text-btn" type="button">换个难度</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="srStatus" class="sr-only" role="status" aria-live="polite"></div>
+    <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;display:grid;place-items:center;background:#083f49;color:#fff7df;font:18px sans-serif;z-index:999">请开启 JavaScript 来玩「果冻叠叠棋」。</div>
+  </noscript>
+  <script>/*__ASSETS__*/</script>
+  <script>/*__GAME__*/</script>
+</body>
+</html>

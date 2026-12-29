@@ -1,0 +1,190 @@
+{
+  "tutorial": [
+    "whale",
+    "boba",
+    "mushroom",
+    "cool"
+  ],
+  "icons": [
+    {
+      "key": "whale",
+      "label": "蓝鲸",
+      "source": "747738344430682912.jpg",
+      "palette": [
+        "#53c4ee",
+        "#a8efff",
+        "#1e79aa"
+      ]
+    },
+    {
+      "key": "boba",
+      "label": "草莓波波",
+      "source": "759278818477038310.jpg",
+      "palette": [
+        "#f27fa8",
+        "#ffc3d9",
+        "#a43c66"
+      ]
+    },
+    {
+      "key": "mushroom",
+      "label": "蘑菇",
+      "source": "759278818477183342.jpg",
+      "palette": [
+        "#d99a62",
+        "#ffe0bb",
+        "#8d5632"
+      ]
+    },
+    {
+      "key": "cool",
+      "label": "墨镜",
+      "source": "Just the facts M'aam.jpg",
+      "palette": [
+        "#9390f2",
+        "#d7d3ff",
+        "#5140ab"
+      ]
+    },
+    {
+      "key": "bow",
+      "label": "蝴蝶结",
+      "source": "1131810950141032302.jpg",
+      "palette": [
+        "#ff98a7",
+        "#ffd0d5",
+        "#b94b60"
+      ]
+    },
+    {
+      "key": "carrot",
+      "label": "胡萝卜",
+      "source": "759278818476202593.jpg",
+      "palette": [
+        "#ffb347",
+        "#ffe2a1",
+        "#b66919"
+      ]
+    },
+    {
+      "key": "wink",
+      "label": "眨眼",
+      "source": "759278818477038318.jpg",
+      "palette": [
+        "#f4db63",
+        "#fff6b5",
+        "#a68620"
+      ]
+    },
+    {
+      "key": "dwarf",
+      "label": "小灰兔",
+      "source": "baby bunny.jpg",
+      "palette": [
+        "#c4a2ee",
+        "#ebd9ff",
+        "#7750a6"
+      ]
+    },
+    {
+      "key": "scarf",
+      "label": "蓝围巾",
+      "source": "กระต่ายใส่เเวน.jpg",
+      "palette": [
+        "#64d5bb",
+        "#baf5e8",
+        "#268a76"
+      ]
+    },
+    {
+      "key": "doodle",
+      "label": "涂鸦兔",
+      "source": "1142436630521507233.jpg",
+      "palette": [
+        "#ffa6c9",
+        "#ffe0ee",
+        "#b85883"
+      ]
+    },
+    {
+      "key": "lilac",
+      "label": "紫帽兔",
+      "source": "759278818476795092.jpg",
+      "palette": [
+        "#b391d6",
+        "#ecdcff",
+        "#72509a"
+      ]
+    },
+    {
+      "key": "marshmallow",
+      "label": "棉花糖",
+      "source": "759278818477038312.jpg",
+      "palette": [
+        "#efd3a4",
+        "#fff4db",
+        "#ad8251"
+      ]
+    },
+    {
+      "key": "bluebow",
+      "label": "蓝蝴蝶结",
+      "source": "1028509633680172003.jpg",
+      "palette": [
+        "#55d6e7",
+        "#bcffff",
+        "#187e98"
+      ]
+    },
+    {
+      "key": "pawup",
+      "label": "举爪爪",
+      "source": "1098737640386544370.jpg",
+      "palette": [
+        "#a7b9e8",
+        "#e5e9ff",
+        "#596a99"
+      ]
+    },
+    {
+      "key": "strawberry",
+      "label": "草莓兔",
+      "source": "1103663452472500408.jpg",
+      "palette": [
+        "#ff6b80",
+        "#ffd1d7",
+        "#ad3148"
+      ]
+    },
+    {
+      "key": "blep",
+      "label": "吐舌头",
+      "source": "604960162494922847.jpg",
+      "palette": [
+        "#f68fd7",
+        "#ffd5f3",
+        "#a64a87"
+      ]
+    },
+    {
+      "key": "pillow",
+      "label": "糯米团",
+      "source": "727401777362992565.jpg",
+      "palette": [
+        "#9cc47d",
+        "#dff5c6",
+        "#567a41"
+      ]
+    },
+    {
+      "key": "berryroll",
+      "label": "莓莓卷",
+      "source": "759278818476688808.jpg",
+      "palette": [
+        "#e5b562",
+        "#ffedc0",
+        "#8d5d27"
+      ]
+    }
+  ]
+}
