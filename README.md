@@ -2,6 +2,13 @@
 
 一款蓝绿色果冻画风的竖版离线消除小游戏，为手机触屏与桌面鼠标设计。
 
+## 在线游玩
+
+- **GitHub Pages 在线玩：** <https://novioleo.github.io/jelly-hop/>
+- **GitHub 仓库：** <https://github.com/novioleo/jelly-hop>
+
+直接用手机或电脑浏览器打开 GitHub Pages 链接即可，不需要下载或安装任何东西。仓库根目录的 `index.html` 是 Pages 入口，内容和 `dist/index.html` 完全相同。页面本身仍是一个可离线运行的自包含 HTML：即使把 `index.html` 或 `dist/兔兔果冻棋.html` 单独保存到本地，双击也能玩。
+
 ## 直接开玩
 
 双击打开 [dist/兔兔果冻棋.html](dist/兔兔果冻棋.html) 即可。它是一个**单文件、完全离线**的 HTML：图标、BGM、点击音效、样式和脚本全部内嵌，不需要服务器，也不会发出任何网络请求。[dist/index.html](dist/index.html) 是同一份文件，方便部署为首页。
@@ -67,6 +74,8 @@
 
 ```text
 jelly-stack/
+├─ index.html                ← GitHub Pages 入口（与 dist/index.html 相同）
+├─ .nojekyll                 ← 让 GitHub Pages 原样发布静态文件
 ├─ dist/
 │  ├─ 兔兔果冻棋.html        ← 最终交付：单文件离线版
 │  └─ index.html             ← 同一内容的 index 入口
@@ -94,7 +103,7 @@ python tools/build_assets.py
 python tools/build_html.py
 ```
 
-只修改 `src/` 后，运行第二条命令即可重新生成 `dist/兔兔果冻棋.html`。最终文件约 2.8 MB，其中约 2.4 MB 是内嵌的 M4A 音乐。
+只修改 `src/` 后，运行第二条命令即可重新生成 `dist/兔兔果冻棋.html`，并同步更新仓库根目录的 Pages 入口 `index.html` 与 `.nojekyll`。最终文件约 2.8 MB，其中约 2.4 MB 是内嵌的 M4A 音乐。
 
 ## 已执行的验收
 
