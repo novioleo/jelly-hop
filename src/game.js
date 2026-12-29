@@ -1437,23 +1437,25 @@
     return dirs;
   }
 
-  // How many of the guaranteed opening rotations move each tile by more than
-  // five grid steps (Manhattan distance)? Only those tiles can host ice that
-  // is certain to be cracked by the verified solution's opening rotations.
+  // After a rotation and gravity settle, a tile has collided when it is
+  // resting on another tile or on the bottom edge of the board. Count those
+  // collisions during the verified opening rotations; only tiles with enough
+  // collisions can host ice.
   function countRotationQualifications(cols, n, log, types) {
     const counts = new Map();
     const dirs = prefixRotationDirs(log);
     if (!dirs.length) return counts;
     let sim = boardFromCols(cols, types);
     for (const dir of dirs) {
-      const before = tilePositions(sim);
       sim = rotateBoardWithGravity(sim, n, dir);
-      const after = tilePositions(sim);
-      for (const [id, now] of after) {
-        const prev = before.get(id);
-        if (!prev) continue;
-        const steps = Math.abs(now.r - prev.r) + Math.abs(now.c - prev.c);
-        if (steps > 5) counts.set(id, (counts.get(id) || 0) + 1);
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const tile = sim[r][c];
+          if (!tile) continue;
+          const hitEdge = r === n - 1;
+          const hitTile = !hitEdge && Boolean(sim[r + 1][c]);
+          if (hitEdge || hitTile) counts.set(tile.id, (counts.get(tile.id) || 0) + 1);
+        }
       }
     }
     return counts;
@@ -1715,7 +1717,6 @@
       if (token !== state.token) return;
     }
     const oldRects = getTileRects();
-    const beforePositions = tilePositions(state.board);
     boardRotor.classList.remove('is-spinning', 'is-cw', 'is-ccw');
     state.board = rotateBoardWithGravity(state.board, state.n, dir);
     state.rotations++;
@@ -1725,10 +1726,9 @@
       for (const [id, now] of afterPositions) {
         const tile = now.tile;
         if (!tile.iceLeft) continue;
-        const prev = beforePositions.get(id);
-        if (!prev) continue;
-        const steps = Math.abs(now.r - prev.r) + Math.abs(now.c - prev.c);
-        if (steps <= 5) continue;
+        const hitEdge = now.r === state.n - 1;
+        const hitTile = !hitEdge && Boolean(state.board[now.r + 1][now.c]);
+        if (!hitEdge && !hitTile) continue;
         tile.iceLeft -= 1;
         const broke = tile.iceLeft <= 0;
         if (broke) state.iceRemaining = Math.max(0, state.iceRemaining - 1);

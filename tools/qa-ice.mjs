@@ -71,8 +71,8 @@ try {
   await sleep(1600);
   check(await page.evaluate(`!document.getElementById('noReachMask').classList.contains('is-show')`), 'ice hint mask fades back out');
 
-  // First 90° rotation: every displacement > 5 tile loses exactly one layer,
-  // others stay intact; ice events cascade top → bottom with shards for breaks.
+  // First 90° rotation: every ice tile loses exactly one layer through its
+  // tile-or-bottom-edge collision; ice events cascade top → bottom.
   const beforeRotate = await page.evaluate(`(() => { const s=window.__JELLY_DEBUG__.getState(); const map={}; for(let r=0;r<s.n;r++)for(let c=0;c<s.n;c++){const t=s.board[r][c]; if(t&&t.iceLeft>0) map[t.id]={r,c,left:t.iceLeft,max:t.iceMax};} const log=[]; const cols=window.__JELLY_DEBUG__.generateCols('challenge', s.seed, log); return {map, log: log.map(o=>o.kind==='click'?{kind:'click',col:o.col,type:o.type}:{kind:'rot',dir:o.dir})}; })()`);
   const rc = await centerOf(`document.querySelector('.rot-btn.rot-cw')`);
   await page.click(rc.x, rc.y, { settleMs: 0 });
@@ -80,10 +80,14 @@ try {
   const mid = await page.evaluate(`(() => {
     const D=window.__JELLY_DEBUG__, s=D.getState();
     const before=${JSON.stringify(beforeRotate.map)};
-    let cracked=0,broken=0,expectedRemain=0; const wrong=[];
-    for(const row of s.board) for(const t of row){ if(!t) continue; if(!(t.id in before)) continue; const old=before[t.id]; let now={r:-1,c:-1}; for(let r=0;r<s.n;r++)for(let c=0;c<s.n;c++){const x=s.board[r][c]; if(x&&x.id===t.id) now={r,c};}
-      const dist=Math.abs(now.r-old.r)+Math.abs(now.c-old.c); const should=dist>5?old.left-1:old.left;
-      if(dist>5){cracked++; if(old.left===1) broken++;} if(t.iceLeft!==should) wrong.push({id:t.id,dist,got:t.iceLeft,want:should}); if(t.iceLeft>0) expectedRemain++;
+    let cracked=0,broken=0,expectedRemain=0,unsupported=0; const wrong=[];
+    for(const key of Object.keys(before)){ const old=before[key]; let t=null,now=null; for(let r=0;r<s.n;r++)for(let c=0;c<s.n;c++){const x=s.board[r][c]; if(x&&String(x.id)===String(key)){t=x;now={r,c};}}
+      if(!t) continue;
+      const supported=now.r===s.n-1 || Boolean(s.board[now.r+1][now.c]);
+      if(!supported) unsupported++;
+      const should=old.left-1;
+      if(t.iceLeft===should){cracked++; if(t.iceLeft<=0) broken++;} else wrong.push({id:t.id,got:t.iceLeft,want:should});
+      if(t.iceLeft>0) expectedRemain++;
     }
     const bursts=[...document.querySelectorAll('.ice-burst')];
     const tops=bursts.map(b=>parseFloat(b.style.top));
@@ -92,10 +96,10 @@ try {
     const brokenBursts=document.querySelectorAll('.ice-burst.is-break').length;
     const domIce=document.querySelectorAll('#boardGrid .tile.is-ice').length;
     const badgeMismatch=[...document.querySelectorAll('#boardGrid .tile.is-ice')].filter(el=>el.querySelector('.ice-badge')?.textContent.trim()!==el.dataset.iceLeft).length;
-    return {locked:s.locked,remaining:s.iceRemaining,rotations:s.rotations,counts:{cracked,broken,expectedRemain},wrong,bursts:bursts.length,sweeps,shards,brokenBursts,domIce,badgeMismatch,tops,ordered:tops.every((v,i)=>i===0||v>=tops[i-1]),shardCount:shards};
+    return {locked:s.locked,remaining:s.iceRemaining,rotations:s.rotations,counts:{cracked,broken,expectedRemain,unsupported},wrong,bursts:bursts.length,sweeps,shards,brokenBursts,domIce,badgeMismatch,tops,ordered:tops.every((v,i)=>i===0||v>=tops[i-1]),shardCount:shards};
   })()`);
   check(mid.locked && mid.rotations === 1, 'rotation enters its locked animation phase');
-  check(mid.wrong.length === 0 && mid.counts.cracked > 0 && mid.counts.broken > 0, 'one rotation cracks each ice block only when its displacement exceeds 5 cells', JSON.stringify(mid.counts) + ' wrong=' + JSON.stringify(mid.wrong.slice(0,3)));
+  check(mid.wrong.length === 0 && mid.counts.cracked > 0 && mid.counts.broken > 0 && mid.counts.unsupported === 0, 'one rotation cracks every ice block once through its tile-or-bottom-edge collision', JSON.stringify(mid.counts) + ' wrong=' + JSON.stringify(mid.wrong.slice(0,3)));
   check(mid.remaining === mid.counts.expectedRemain && mid.domIce === mid.remaining && mid.badgeMismatch === 0, 'ice state, DOM shells and number badges stay in sync after a crack', JSON.stringify({remaining:mid.remaining,domIce:mid.domIce,badgeMismatch:mid.badgeMismatch}));
   check(mid.bursts === mid.counts.cracked && mid.sweeps === mid.bursts, 'a frost sweep appears for every cracked ice block', JSON.stringify({bursts:mid.bursts,cracked:mid.counts.cracked,sweeps:mid.sweeps}));
   check(mid.brokenBursts === mid.counts.broken && mid.shardCount >= mid.counts.broken * 8, 'fully broken shells emit downward-falling ice shards', JSON.stringify({brokenBursts:mid.brokenBursts,shards:mid.shardCount,broken:mid.counts.broken}));
@@ -116,7 +120,7 @@ try {
   await sleep(80);
   st = await getState();
   const noIce = await page.evaluate(`({shells:document.querySelectorAll('#boardGrid .tile.is-ice').length, remaining:window.__JELLY_DEBUG__.getState().iceRemaining})`);
-  check(st.rotations === 10 && st.iceRemaining === 0 && noIce.shells === 0 && noIce.remaining === 0, 'ten verified displacements shatter all 6 ice blocks before the first pick', JSON.stringify({ st, noIce }));
+  check(st.rotations === 10 && st.iceRemaining === 0 && noIce.shells === 0 && noIce.remaining === 0, 'ten verified collisions shatter all 6 ice blocks before the first pick', JSON.stringify({ st, noIce }));
   check(st.boardCount === 48 && st.moves === 0 && st.trayLength === 0, 'the board is still complete after the ice-clearing opening chain');
   await page.screenshot(resolve(preview, 'ice-cleared.png'));
   const pick = await page.evaluate(`(() => { const t=document.querySelector('#boardGrid .tile.can-pick'); const r=t.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2,ice:t.classList.contains('is-ice')}; })()`);
