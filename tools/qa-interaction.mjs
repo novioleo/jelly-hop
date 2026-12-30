@@ -38,7 +38,7 @@ try {
   await sleep(350);
   const anyRabbit = await page.evaluate(`document.querySelectorAll('.bunny-svg, .bunny-mount, #gameBunny, .rabbit-dock, .hero-bunny').length`);
   check(anyRabbit === 0, 'homepage and game markup contain no rabbit illustration');
-  check(await page.evaluate(`document.querySelectorAll('.mode-card').length`) === 2, 'homepage offers tutorial and challenge');
+  check(await page.evaluate(`document.querySelectorAll('.mode-card').length`) === 3, 'homepage offers tutorial, challenge and challenger modes');
 
   // Enter tutorial with a genuine pointer click.
   await clickReal(`document.querySelector('.mode-card.tutorial')`);

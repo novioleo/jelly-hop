@@ -83,7 +83,7 @@ try {
   await page.send('Network.setBlockedURLs', { urls: ['http://*', 'https://*'] });
   await page.reload();
   await sleep(300);
-  check(await page.evaluate(`!document.getElementById('menuScreen').hidden && document.querySelectorAll('.mode-card').length === 2`), 'the standalone HTML reloads and works with all network requests blocked');
+  check(await page.evaluate(`!document.getElementById('menuScreen').hidden && document.querySelectorAll('.mode-card').length === 3`), 'the standalone HTML reloads and works with all network requests blocked');
   check(await page.evaluate(`window.__JELLY_ASSETS__.audio.bgm.startsWith('data:audio/mp4;base64,') && Object.values(window.__JELLY_ASSETS__.iconData).every(x=>x.startsWith('data:image/webp;base64,'))`), 'all images and audio are embedded data URIs');
   const external = await page.evaluate(`(() => { const bad=[]; for(const e of document.querySelectorAll('script[src],link[href],img[src],audio[src],source[src]')) { const u=e.getAttribute('src')||e.getAttribute('href')||''; if(/^https?:/i.test(u)) bad.push(u); } return bad; })()`);
   check(external.length === 0, 'no external resource tags remain in the standalone page');

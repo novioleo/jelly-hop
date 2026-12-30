@@ -78,7 +78,7 @@ try {
       bgmNote:document.querySelector('#menuScreen .js-sound-btn').getAttribute('aria-busy')};
   })()`);
   check(loading.sound.bgmStatus === 'loading' && loading.sound.bgmProgress < 1 && loading.sound.bgmPaused === true && loading.sound.bgmCurrentTime === 0, 'BGM download is in progress in the background and has not started playback yet', JSON.stringify(loading.sound));
-  check(loading.cards === 2 && loading.images > 10 && loading.imagesReady === loading.images, 'menu and all inline images are ready before the BGM completes', JSON.stringify({cards:loading.cards,images:loading.images,imagesReady:loading.imagesReady}));
+  check(loading.cards === 3 && loading.images > 10 && loading.imagesReady === loading.images, 'menu and all inline images are ready before the BGM completes', JSON.stringify({cards:loading.cards,images:loading.images,imagesReady:loading.imagesReady}));
   check(loading.loadingClass && loading.meterDisplay !== 'none' && loading.bgmNote === 'true', 'the sound button shows a small background-download meter');
 
   // The game must be fully usable while BGM is still downloading.

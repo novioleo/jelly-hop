@@ -86,6 +86,19 @@
               <span class="mode-go">开始挑战 <i>→</i></span>
             </span>
           </button>
+
+          <button class="mode-card challenger" type="button" data-mode="challenger" aria-label="进入挑战者模式，60秒限时冲分">
+            <span class="mode-copy">
+              <span class="mode-kicker">60 秒 · CHALLENGER</span>
+              <span class="mode-title">挑战者模式</span>
+              <span class="mode-chips"><b>8 × 8</b><b>4 格候选</b><b>60 秒冲分</b></span>
+              <span class="mode-desc">寒潮空投不停，清盘直取 10000 顶分。</span>
+            </span>
+            <span class="mode-side" aria-hidden="true">
+              <span class="mini-fan" data-icons="berryroll,blep,lilac,pawup"></span>
+              <span class="mode-go">进入模式 <i>→</i></span>
+            </span>
+          </button>
         </section>
 
         <footer class="menu-foot">
@@ -94,6 +107,96 @@
           </button>
           <span class="foot-note">每局随机洗牌 · 离线可玩</span>
         </footer>
+      </div>
+    </section>
+
+    <!-- ========================== CHALLENGER ========================== -->
+    <section id="challengerScreen" class="screen challenger-screen" aria-label="挑战者模式" hidden>
+      <div class="wall-bg" aria-hidden="true">
+        <div class="wainscot"></div>
+      </div>
+      <div class="challenger-inner">
+        <header class="menu-top">
+          <button id="challengerBack" class="icon-btn" type="button" aria-label="返回首页" title="返回首页">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.7 5.3 8 12l6.7 6.7M8.4 12H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="brand-pill" aria-label="Challenger">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>CHALLENGER · 60s</span>
+          </div>
+          <button class="icon-btn js-sound-btn" type="button" aria-label="关闭声音" aria-pressed="true">
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 9.3h3.2l4.3-3.6v12.6l-4.3-3.6H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M15.4 9.1a4 4 0 0 1 0 5.8M17.9 6.7a7.4 7.4 0 0 1 0 10.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 9.3h3.2l4.3-3.6v12.6l-4.3-3.6H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="m15.8 9.4 4.8 5.2m0-5.2-4.8 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="sound-meter" aria-hidden="true"></span>
+          </button>
+        </header>
+
+        <section class="challenger-hero" aria-labelledby="challengerTitle">
+          <div class="challenger-hero-copy">
+            <p class="eyebrow">60 秒 · 极限冲分</p>
+            <h1 id="challengerTitle" class="challenger-title">挑战者<span>模式</span></h1>
+            <p class="challenger-lead">半盘开局，寒潮空投不停。<br>在 60 秒里，把每一对果冻变成分数。</p>
+          </div>
+          <div class="challenger-art" aria-hidden="true">
+            <span class="challenger-clock">60<small>s</small></span>
+            <span class="challenger-float cf-a" data-hero-key="strawberry"></span>
+            <span class="challenger-float cf-b" data-hero-key="bluebow"></span>
+            <span class="challenger-float cf-c" data-hero-key="lilac"></span>
+          </div>
+        </section>
+
+        <div class="challenger-facts" aria-label="挑战者模式设置">
+          <span><b>60 秒</b><small>倒计时冲分</small></span>
+          <span><b>8 × 8</b><small>半盘 32 颗</small></span>
+          <span><b>4 格</b><small>候选格</small></span>
+          <span><b>12 次</b><small>旋转上限</small></span>
+        </div>
+
+        <ul class="challenger-rules">
+          <li>
+            <span class="cr-no">01</span>
+            <div><b>每 3 秒空投随机果冻</b><p>每次 2 颗，种类和落下的列都随机；64 格被占满就失败。</p></div>
+          </li>
+          <li>
+            <span class="cr-no">02</span>
+            <div><b>冰封果冻要靠旋转碎冰</b><p>3 块冰封果冻，冰角数字归零后才能摘；旋转一共只有 12 次。</p></div>
+          </li>
+          <li>
+            <span class="cr-no">03</span>
+            <div><b>配对 +100 分</b><p>候选格只有 4 格。60 秒结束按本局得分排行。</p></div>
+          </li>
+          <li class="is-gold">
+            <span class="cr-no">★</span>
+            <div><b>下一波前清盘 → 10000 分</b><p>空投落下前把棋盘和候选格全部清空，直接给出顶分！</p></div>
+          </li>
+        </ul>
+
+        <div class="challenger-cta">
+          <button id="challengerStart" class="btn btn-primary challenger-start" type="button">
+            <span>开始 60 秒挑战</span><i aria-hidden="true">→</i>
+          </button>
+          <div class="challenger-best">本机最高 <b id="challengerBest">—</b></div>
+        </div>
+
+        <section class="scoreboard" aria-labelledby="scoreboardTitle">
+          <header class="scoreboard-head">
+            <div>
+              <p class="scoreboard-kicker">LOCAL RANKING</p>
+              <h2 id="scoreboardTitle">本机排行榜</h2>
+            </div>
+            <span class="scoreboard-note">成绩只保存在这台设备</span>
+          </header>
+          <ol id="challengerRanking" class="scoreboard-list" aria-label="挑战者模式本机高分榜"></ol>
+          <p id="challengerRankEmpty" class="scoreboard-empty">还没有战绩。第一局，就等你来刷新最高分。</p>
+        </section>
       </div>
     </section>
 
@@ -142,6 +245,19 @@
           <span class="coach-star" aria-hidden="true">✦</span>
           <span id="coachText">点一下最下面一排的果冻，把它摘下来。</span>
         </div>
+
+        <section id="challengeHud" class="challenge-hud" aria-label="挑战者模式状态">
+          <div class="hud-metrics">
+            <div class="hud-metric hud-time"><span>剩余</span><b><em id="hudTime">60.0</em><i>s</i></b></div>
+            <div class="hud-metric hud-score"><span>得分</span><b id="hudScore">0</b></div>
+            <div class="hud-metric hud-spins"><span>旋转</span><b id="hudSpins">12</b></div>
+          </div>
+          <div class="hud-drop">
+            <span class="hud-drop-label">下一波 <b id="hudDropIn">3.0s</b></span>
+            <span class="hud-drop-track" aria-hidden="true"><i id="hudDropFill"></i></span>
+            <span class="hud-drop-count">×2</span>
+          </div>
+        </section>
 
         <section class="board-zone" id="boardZone" aria-label="挂在墙上的果冻棋盘">
           <svg class="hanger" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">
@@ -210,7 +326,7 @@
           </li>
           <li>
             <span class="rule-no">2</span>
-            <div><b>候选格凑成一对</b><p>每次摘下的果冻会先放进候选格；格子里有一样的，它们就成对消失。候选格只有 5 格，放满就结束啦。</p></div>
+            <div><b>候选格凑成一对</b><p>每次摘下的果冻会先放进候选格；格子里有一样的，它们就成对消失。候选格通常有 5 格，挑战者模式只有 4 格，放满就结束啦。</p></div>
           </li>
           <li>
             <span class="rule-no">3</span>
@@ -218,11 +334,11 @@
           </li>
           <li>
             <span class="rule-no">4</span>
-            <div><b>旋转碎冰</b><p>正式挑战有约 10% 的冰封果冻。旋转后，与下方果冻或棋盘底边碰撞就会裂开一层冰；冰角的数字是还需碎裂的次数，碎完才能摘。点到没碎的冰块时，它会提示你继续旋转。</p></div>
+            <div><b>旋转碎冰</b><p>正式挑战和挑战者模式都有冰封果冻。旋转后，与下方果冻或棋盘底边碰撞就会裂开一层冰；冰角的数字是还需碎裂的次数，碎完才能摘。点到没碎的冰块时，它会提示你继续旋转。</p></div>
           </li>
           <li>
             <span class="rule-no">5</span>
-            <div><b>清空就赢了</b><p>棋盘和候选格都空了，就获得胜利。没有倒计时，慢慢想就好。</p></div>
+            <div><b>清空就赢了</b><p>教程和正式挑战没有倒计时，棋盘和候选格都空了就获胜。挑战者模式要在 60 秒内抢分，规则见入口页。</p></div>
           </li>
         </ol>
         <button id="rulesOk" class="btn btn-primary rules-ok" type="button">知道啦</button>
@@ -242,6 +358,7 @@
         <div class="result-stats" aria-label="本局数据">
           <div class="stat"><b id="statMoves">0</b><span>摘取步数</span></div>
           <div class="stat"><b id="statPairs">0</b><span>配对成功</span></div>
+          <div class="stat stat-score"><b id="statScore">0</b><span>本局得分</span></div>
         </div>
         <div class="result-actions">
           <button id="resultAgain" class="btn btn-primary" type="button">再随机来一把</button>

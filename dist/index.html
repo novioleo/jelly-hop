@@ -551,12 +551,21 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   border: 1px solid rgba(155, 241, 221, .28);
   box-shadow: 0 5px 0 #032a39, 0 11px 22px rgba(0, 0, 0, .35), inset 0 2px 0 rgba(145, 243, 222, .48), inset 0 -3px 0 rgba(0, 0, 0, .24);
 }
+.mode-card.challenger {
+  color: #fff4e6;
+  background:
+    radial-gradient(120% 105% at 88% 0%, rgba(255, 188, 155, .27), transparent 55%),
+    linear-gradient(154deg, #71345f 0%, #422c61 47%, #143c5a 100%);
+  border: 1px solid rgba(255, 218, 162, .38);
+  box-shadow: 0 5px 0 #261730, 0 11px 22px rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 236, 187, .5), inset 0 -3px 0 rgba(0, 0, 0, .24);
+}
 @media (hover: hover) {
   .mode-card:hover { transform: translateY(-2px); filter: brightness(1.015); }
 }
 .mode-card:active { transform: translateY(4px) scale(.992); }
 .mode-card.tutorial:active { box-shadow: 0 1px 0 #0b686a, 0 5px 10px rgba(0, 0, 0, .23), inset 0 2px 0 #fff; }
 .mode-card.challenge:active { box-shadow: 0 1px 0 #032a39, 0 5px 10px rgba(0, 0, 0, .3), inset 0 2px 0 rgba(145, 243, 222, .4); }
+.mode-card.challenger:active { box-shadow: 0 1px 0 #261730, 0 5px 10px rgba(0, 0, 0, .3), inset 0 2px 0 rgba(255, 236, 187, .4); }
 .mode-copy {
   position: relative;
   z-index: 1;
@@ -576,6 +585,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
 }
 .tutorial .mode-kicker { color: #157d78; }
 .challenge .mode-kicker { color: #ffd594; opacity: .95; }
+.challenger .mode-kicker { color: #ffc987; opacity: 1; }
 .mode-title {
   font-family: var(--font-display);
   font-weight: 900;
@@ -585,6 +595,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
 }
 .tutorial .mode-title { color: #073e45; }
 .challenge .mode-title { color: #fff3c7; text-shadow: 0 2px 0 rgba(2, 42, 55, .55); }
+.challenger .mode-title { color: #fff6dd; text-shadow: 0 2px 0 rgba(37, 16, 49, .6); }
 .mode-chips {
   display: flex;
   flex-wrap: wrap;
@@ -608,6 +619,11 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   background: rgba(232, 255, 246, .09);
   color: #dffdf3;
 }
+.challenger .mode-chips b {
+  border-color: rgba(255, 239, 207, .19);
+  background: rgba(255, 238, 207, .1);
+  color: #ffeed8;
+}
 .mode-desc {
   margin-top: 2px;
   font-size: 11px;
@@ -615,6 +631,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   color: rgba(8, 66, 73, .76);
 }
 .challenge .mode-desc { color: rgba(224, 250, 244, .74); }
+.challenger .mode-desc { color: rgba(255, 232, 220, .78); }
 .mode-side {
   position: relative;
   z-index: 1;
@@ -664,6 +681,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
 }
 .mode-go i { font-style: normal; font-size: 14px; line-height: .7; transform: translateY(-.5px); }
 .challenge .mode-go { color: #57310b; background: linear-gradient(180deg, #fff3bc, #ffd47d); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 2px 0 #a8642e; }
+.challenger .mode-go { color: #4b1e2c; background: linear-gradient(180deg, #ffefb6, #ffb184); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 2px 0 #995a57; }
 
 .menu-foot {
   flex: none;
@@ -706,6 +724,302 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
 .foot-note { white-space: nowrap; }
 
 /* --------------------------------------------------------------------------
+   Challenger lobby
+   -------------------------------------------------------------------------- */
+.challenger-screen {
+  display: block;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  background:
+    radial-gradient(90% 38% at 86% 1%, rgba(255, 176, 145, .20), transparent 70%),
+    radial-gradient(88% 44% at 8% 25%, rgba(191, 134, 255, .14), transparent 70%),
+    linear-gradient(180deg, rgba(30, 27, 67, .22) 0%, rgba(4, 29, 44, .2) 100%);
+}
+.challenger-screen::-webkit-scrollbar { display: none; }
+.challenger-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(7px, 1.15svh, 10px);
+  width: 100%;
+  max-width: 480px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 18px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  animation: menuIn .42s var(--ease-out) both;
+}
+.challenger-hero {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 128px;
+  padding: 5px 2px 1px;
+}
+.challenger-hero-copy { flex: 1 1 auto; min-width: 0; }
+.challenger-hero .eyebrow { margin-bottom: 7px; color: #ffd490; }
+.challenger-hero .eyebrow::before { background: #ffbf7f; }
+.challenger-title {
+  margin: 0;
+  color: #fff7dd;
+  font-family: var(--font-display);
+  font-size: clamp(33px, 9.4vw, 43px);
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: .015em;
+  text-shadow: 0 2px 0 #6b355f, 0 5px 0 #271f43, 0 10px 17px rgba(0, 0, 0, .28);
+}
+.challenger-title span { color: #ffc57f; }
+.challenger-lead {
+  margin: 11px 0 0;
+  color: #ebdeee;
+  font-size: 11.5px;
+  line-height: 1.68;
+  letter-spacing: .015em;
+}
+.challenger-art {
+  position: relative;
+  flex: 0 0 102px;
+  width: 102px;
+  height: 120px;
+}
+.challenger-clock {
+  position: absolute;
+  top: 8px;
+  left: 9px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  padding-top: 20px;
+  color: #5f311f;
+  border: 2px solid rgba(255, 249, 213, .78);
+  border-radius: 50%;
+  background: linear-gradient(155deg, #fff4bc 0%, #ffd085 42%, #f3996d 100%);
+  box-shadow: 0 5px 0 #753f4c, 0 11px 17px rgba(0, 0, 0, .26), inset 0 2px 0 rgba(255, 255, 255, .72);
+  font-family: var(--font-display);
+  font-size: 31px;
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(-6deg);
+}
+.challenger-clock::before {
+  content: "";
+  position: absolute;
+  top: 12%;
+  left: 17%;
+  width: 39%;
+  height: 13%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .7), transparent);
+  transform: rotate(-18deg);
+}
+.challenger-clock small { margin-left: 2px; font-size: 12px; font-weight: 850; }
+.challenger-float { position: absolute; display: block; width: 35px; height: 35px; }
+.challenger-float .mini-jelly {
+  width: 100%;
+  height: 100%;
+  padding: 10%;
+  border-radius: 27%;
+  background: linear-gradient(155deg, var(--light) 0%, var(--base) 42%, var(--deep) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 2px 0 rgba(0, 0, 0, .17), 0 4px 6px rgba(0, 0, 0, .15);
+}
+.cf-a { top: 0; right: 0; transform: rotate(11deg); animation: floaty 4.2s ease-in-out infinite alternate; }
+.cf-b { bottom: 4px; left: 0; width: 31px; height: 31px; transform: rotate(-14deg); animation: floaty 4.8s .6s ease-in-out infinite alternate-reverse; }
+.cf-c { right: 3px; bottom: 0; width: 28px; height: 28px; transform: rotate(8deg); animation: floaty 5.3s .3s ease-in-out infinite alternate; }
+.challenger-facts {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.challenger-facts > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 4px 5px;
+  text-align: center;
+  border: 1px solid rgba(255, 232, 201, .17);
+  border-radius: 13px;
+  background: linear-gradient(160deg, rgba(48, 36, 77, .58), rgba(9, 42, 57, .55));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09);
+}
+.challenger-facts b {
+  color: #ffebc2;
+  font-size: clamp(12px, 3.2vw, 14px);
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.challenger-facts small { color: #d1bdd4; font-size: 8.5px; line-height: 1.35; white-space: nowrap; }
+.challenger-rules {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.challenger-rules li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 8px 9px;
+  border: 1px solid rgba(201, 237, 255, .13);
+  border-radius: 15px;
+  background: linear-gradient(155deg, rgba(13, 53, 72, .82), rgba(4, 32, 48, .7));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.challenger-rules li.is-gold {
+  border-color: rgba(255, 212, 138, .46);
+  background: linear-gradient(155deg, rgba(102, 72, 70, .84), rgba(44, 33, 58, .76));
+  box-shadow: inset 0 1px 0 rgba(255, 244, 209, .25), 0 0 16px rgba(255, 177, 116, .08);
+}
+.cr-no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 8px;
+  color: #093d48;
+  background: linear-gradient(160deg, #a6f2e4, #45b9b5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .58), 0 2px 0 rgba(4, 45, 59, .45);
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1;
+}
+.challenger-rules li.is-gold .cr-no {
+  color: #673416;
+  background: linear-gradient(160deg, #fff2b8, #ffb768);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .62), 0 2px 0 rgba(94, 47, 35, .5);
+  font-size: 12px;
+}
+.challenger-rules b { display: block; color: #fff2db; font-size: 10.5px; font-weight: 850; line-height: 1.42; }
+.challenger-rules p { margin: 2px 0 0; color: #bfd6db; font-size: 9.5px; line-height: 1.55; }
+.challenger-rules li.is-gold p { color: #e3d0cf; }
+.challenger-cta { flex: none; display: flex; align-items: center; gap: 10px; }
+.challenger-start {
+  --b: #ffc078;
+  --bl: #fff2ba;
+  --bd: #aa613c;
+  flex: 1 1 auto;
+  width: auto;
+  height: 50px;
+  gap: 8px;
+  color: #4d250f;
+  font-size: 16px;
+  border-radius: 18px;
+}
+.challenger-start i { font-style: normal; font-size: 20px; line-height: .7; transform: translateY(-1px); }
+.challenger-best {
+  flex: none;
+  color: #e2d0df;
+  font-size: 9.5px;
+  line-height: 1.35;
+  text-align: right;
+  white-space: nowrap;
+}
+.challenger-best b {
+  display: block;
+  color: #ffe19d;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+}
+.scoreboard {
+  flex: none;
+  padding: 12px 12px 10px;
+  border: 1px solid rgba(255, 232, 190, .17);
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(6, 29, 48, .89), rgba(8, 42, 60, .74));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .08), 0 5px 0 rgba(4, 20, 34, .4), 0 12px 20px rgba(0, 0, 0, .18);
+}
+.scoreboard-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.scoreboard-kicker { margin: 0 0 1px; color: #ffbf80; font-size: 8px; font-weight: 850; letter-spacing: .18em; line-height: 1.3; }
+.scoreboard-head h2 { margin: 0; color: #fff4da; font-family: var(--font-display); font-size: 18px; font-weight: 900; line-height: 1.2; }
+.scoreboard-note { color: #93b8c5; font-size: 8.5px; line-height: 1.3; text-align: right; }
+.scoreboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.score-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 31px;
+  padding: 4px 7px 4px 4px;
+  border: 1px solid rgba(171, 223, 231, .09);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .045);
+}
+.score-row:first-child {
+  border-color: rgba(255, 214, 138, .37);
+  background: linear-gradient(100deg, rgba(255, 199, 123, .17), rgba(255, 255, 255, .04));
+}
+.score-rank {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 8px;
+  color: #12383f;
+  background: linear-gradient(160deg, #a4ecdf, #4bbbaf);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+.score-row:nth-child(1) .score-rank { color: #6d3c14; background: linear-gradient(160deg, #fff2b8, #ffb463); box-shadow: 0 0 10px rgba(255, 197, 113, .3); }
+.score-row:nth-child(2) .score-rank { color: #2e5266; background: linear-gradient(160deg, #e5f5ff, #9fc3d5); }
+.score-row:nth-child(3) .score-rank { color: #633925; background: linear-gradient(160deg, #ffd9b6, #dc9a72); }
+.score-points { flex: none; min-width: 68px; display: flex; align-items: baseline; gap: 2px; color: #fff5d6; }
+.score-points b {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: .01em;
+  font-variant-numeric: tabular-nums;
+}
+.score-points small { font-size: 9px; opacity: .72; }
+.score-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  text-align: right;
+}
+.score-detail em { font-style: normal; color: #d5e9e9; font-size: 9.5px; font-weight: 750; line-height: 1.3; }
+.score-detail time { color: #85aebb; font-size: 8.5px; line-height: 1.25; white-space: nowrap; }
+.scoreboard-empty {
+  margin: 9px 0 0;
+  padding: 12px 10px;
+  color: #b3d0d2;
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+  border: 1px dashed rgba(183, 223, 224, .22);
+  border-radius: 13px;
+}
+
+/* --------------------------------------------------------------------------
    Game screen layout
    -------------------------------------------------------------------------- */
 .game-screen {
@@ -720,7 +1034,8 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   flex-direction: column;
   overflow: hidden;
 }
-.game-screen[data-mode="challenge"] {
+.game-screen[data-mode="challenge"],
+.game-screen[data-mode="challenger"] {
   --board-pad: clamp(5px, 2%, 8px);
   --cell-gap: clamp(1px, .35vw, 1.5px);
   --frame-radius: clamp(12px, 4.4%, 22px);
@@ -832,6 +1147,91 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
+/* Challenger live HUD: one compact row for clock/score/spins and a thin drop
+   countdown rail beneath it. Hidden in the two untimed modes. */
+.challenge-hud { display: none; }
+.game-screen[data-mode="challenger"] .challenge-hud {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: var(--board-size);
+  padding: 5px 7px 6px;
+  border: 1px solid rgba(255, 226, 181, .24);
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(27, 38, 66, .93), rgba(5, 35, 48, .86));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 3px 0 rgba(4, 20, 34, .42), 0 7px 12px rgba(0, 0, 0, .15);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.hud-metrics {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr .86fr;
+  gap: 4px;
+  align-items: stretch;
+}
+.hud-metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px 3px 2px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .055);
+  line-height: 1;
+}
+.hud-metric > span { color: #a8cdd6; font-size: 8px; font-weight: 700; letter-spacing: .06em; white-space: nowrap; }
+.hud-metric b {
+  color: #fff7da;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hud-metric b em { font-style: normal; }
+.hud-metric b i { margin-left: 1px; font-size: 8px; font-style: normal; font-weight: 750; opacity: .7; }
+.hud-time b { color: #9cf8dc; }
+.hud-score b { color: #ffe28f; }
+.hud-spins b { color: #cbdcff; }
+.hud-drop {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 11px;
+  color: #b5dee4;
+  font-size: 8px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: .02em;
+}
+.hud-drop-label { flex: none; white-space: nowrap; }
+.hud-drop-label b { color: #fff2c2; font-size: 9px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.hud-drop-track {
+  flex: 1 1 auto;
+  min-width: 12px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .13);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, .2);
+}
+#hudDropFill {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5ee7cc 0%, #a7f3d8 45%, #ffd36e 100%);
+  transition: width .08s linear;
+}
+.hud-drop-count { flex: none; color: #ffd99e; font-size: 9px; font-weight: 850; }
+.challenge-hud.is-drop-soon .hud-drop-label b { color: #ffb49e; }
+.challenge-hud.is-drop-soon .hud-drop-count { animation: twinkle .48s ease-in-out infinite; }
+.challenge-hud.is-urgent { border-color: rgba(255, 143, 130, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 17px rgba(255, 123, 112, .2), 0 3px 0 rgba(4, 20, 34, .42); }
+.challenge-hud.is-urgent .hud-time b { color: #ff9f8e; }
 
 /* Board hanging on the wall */
 .board-zone {
@@ -1063,9 +1463,12 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
 .tile.can-pick { pointer-events: auto; cursor: pointer; }
 .tile.can-pick:hover { filter: brightness(1.06); }
 .tile.can-pick:active { transform: scale(.93) rotate(-2deg); filter: brightness(1.07); }
-.game-screen[data-mode="challenge"] .tile { padding: 8.5%; border-radius: 25%; }
-.game-screen[data-mode="challenge"] .tile-art { border-width: 1px; border-radius: 22%; }
-.game-screen[data-mode="challenge"] .tile::before { top: 3%; height: 15%; }
+.game-screen[data-mode="challenge"] .tile,
+.game-screen[data-mode="challenger"] .tile { padding: 8.5%; border-radius: 25%; }
+.game-screen[data-mode="challenge"] .tile-art,
+.game-screen[data-mode="challenger"] .tile-art { border-width: 1px; border-radius: 22%; }
+.game-screen[data-mode="challenge"] .tile::before,
+.game-screen[data-mode="challenger"] .tile::before { top: 3%; height: 15%; }
 .tile.is-picking { opacity: .25; transform: scale(.58) rotate(-8deg); }
 
 /* Ice shell: frosty rounded casing, progressive cracks and a count badge. */
@@ -1294,6 +1697,12 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   pointer-events: none;
 }
 .result-overlay[data-kind="lose"] .result-card { background: linear-gradient(170deg, #fffaf0 0%, #fff0dd 56%, #ffd8c0 100%); }
+.result-overlay[data-mode="challenger"][data-kind="score"] .result-card { background: linear-gradient(170deg, #fbfff3 0%, #edfff6 48%, #fff0c3 100%); }
+.result-overlay[data-mode="challenger"][data-kind="score"] .result-emblem {
+  background: linear-gradient(150deg, #ffe89e 0%, #ffad73 55%, #c56168 100%);
+  box-shadow: 0 5px 0 #793c49, 0 10px 16px rgba(0, 0, 0, .18), inset 0 2px 0 rgba(255, 255, 255, .58);
+}
+.result-overlay[data-mode="challenger"][data-kind="score"] .result-kicker { color: #ad6713; }
 .result-emblem {
   position: relative;
   display: grid;
@@ -1319,6 +1728,8 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   transform: rotate(-14deg);
 }
 .emblem-main { font-family: var(--font-display); font-size: 31px; font-weight: 900; line-height: 1; transform: rotate(4deg); text-shadow: 0 2px 0 rgba(3, 72, 82, .4); }
+.result-overlay[data-mode="challenger"] .emblem-main { font-size: 25px; letter-spacing: -.02em; }
+.result-overlay[data-mode="challenger"] .emblem-main.is-top-score { font-size: 19px; letter-spacing: -.045em; }
 .emblem-spark { position: absolute; color: #fffbcf; font-size: 13px; line-height: 1; text-shadow: 0 0 6px rgba(255, 246, 165, .85); animation: twinkle 1.7s ease-in-out infinite; }
 .emblem-spark.s1 { top: 8px; right: 10px; }
 .emblem-spark.s2 { bottom: 10px; left: 9px; font-size: 10px; animation-delay: .6s; }
@@ -1334,6 +1745,12 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
 .stat { flex: 1; display: flex; flex-direction: column; gap: 1px; padding: 8px 6px 7px; border: 1px solid rgba(8, 91, 96, .1); border-radius: 16px; background: rgba(6, 90, 95, .08); }
 .stat b { color: #07434a; font-size: 21px; font-weight: 900; line-height: 1.15; }
 .stat span { color: #4e8583; font-size: 10px; letter-spacing: .05em; }
+.stat-score { display: none; }
+.result-overlay[data-mode="challenger"] .stat-score { display: flex; }
+.result-overlay[data-mode="challenger"] .result-stats { gap: 6px; }
+.result-overlay[data-mode="challenger"] .stat { padding-left: 3px; padding-right: 3px; }
+.result-overlay[data-mode="challenger"] .stat b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.result-overlay[data-mode="challenger"] .stat span { font-size: 9px; letter-spacing: .01em; white-space: nowrap; }
 .result-actions { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .text-btn {
   align-self: center;
@@ -1541,6 +1958,23 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   .topbar { padding-left: 9px; padding-right: 9px; }
   .top-actions { gap: 5px; }
   .restart-btn { padding-right: 9px; }
+  .challenger-inner { padding-left: 14px; padding-right: 14px; }
+  .challenger-art { flex-basis: 84px; width: 84px; height: 110px; }
+  .challenger-clock { left: 6px; width: 68px; height: 68px; padding-top: 17px; font-size: 26px; }
+  .challenger-float { width: 30px; height: 30px; }
+  .challenger-float.cf-b { width: 27px; height: 27px; }
+  .challenger-rules li { gap: 5px; padding: 7px 6px 8px; }
+  .challenger-rules b { font-size: 10px; }
+  .challenger-rules p { font-size: 9px; }
+  .challenger-start { font-size: 15px; }
+  .hud-metric > span { display: none; }
+  .hud-metric { padding: 4px 2px 3px; }
+}
+@media (max-width: 355px) and (max-height: 520px) {
+  .game-screen[data-mode="challenger"] .rot-btn { gap: 3px; padding: 0 5px; font-size: 12px; }
+  .game-screen[data-mode="challenger"] .rot-btn span { white-space: nowrap; }
+  .game-screen[data-mode="challenger"] .rot-btn small { margin-left: -3px; font-size: 8.5px; }
+  .game-screen[data-mode="challenger"] .rot-icon { width: 18px; height: 18px; }
 }
 @media (max-height: 690px) {
   .menu-hero { min-height: 182px; }
@@ -1721,6 +2155,19 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
               <span class="mode-go">开始挑战 <i>→</i></span>
             </span>
           </button>
+
+          <button class="mode-card challenger" type="button" data-mode="challenger" aria-label="进入挑战者模式，60秒限时冲分">
+            <span class="mode-copy">
+              <span class="mode-kicker">60 秒 · CHALLENGER</span>
+              <span class="mode-title">挑战者模式</span>
+              <span class="mode-chips"><b>8 × 8</b><b>4 格候选</b><b>60 秒冲分</b></span>
+              <span class="mode-desc">寒潮空投不停，清盘直取 10000 顶分。</span>
+            </span>
+            <span class="mode-side" aria-hidden="true">
+              <span class="mini-fan" data-icons="berryroll,blep,lilac,pawup"></span>
+              <span class="mode-go">进入模式 <i>→</i></span>
+            </span>
+          </button>
         </section>
 
         <footer class="menu-foot">
@@ -1729,6 +2176,96 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
           </button>
           <span class="foot-note">每局随机洗牌 · 离线可玩</span>
         </footer>
+      </div>
+    </section>
+
+    <!-- ========================== CHALLENGER ========================== -->
+    <section id="challengerScreen" class="screen challenger-screen" aria-label="挑战者模式" hidden>
+      <div class="wall-bg" aria-hidden="true">
+        <div class="wainscot"></div>
+      </div>
+      <div class="challenger-inner">
+        <header class="menu-top">
+          <button id="challengerBack" class="icon-btn" type="button" aria-label="返回首页" title="返回首页">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.7 5.3 8 12l6.7 6.7M8.4 12H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="brand-pill" aria-label="Challenger">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>CHALLENGER · 60s</span>
+          </div>
+          <button class="icon-btn js-sound-btn" type="button" aria-label="关闭声音" aria-pressed="true">
+            <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 9.3h3.2l4.3-3.6v12.6l-4.3-3.6H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M15.4 9.1a4 4 0 0 1 0 5.8M17.9 6.7a7.4 7.4 0 0 1 0 10.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 9.3h3.2l4.3-3.6v12.6l-4.3-3.6H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="m15.8 9.4 4.8 5.2m0-5.2-4.8 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="sound-meter" aria-hidden="true"></span>
+          </button>
+        </header>
+
+        <section class="challenger-hero" aria-labelledby="challengerTitle">
+          <div class="challenger-hero-copy">
+            <p class="eyebrow">60 秒 · 极限冲分</p>
+            <h1 id="challengerTitle" class="challenger-title">挑战者<span>模式</span></h1>
+            <p class="challenger-lead">半盘开局，寒潮空投不停。<br>在 60 秒里，把每一对果冻变成分数。</p>
+          </div>
+          <div class="challenger-art" aria-hidden="true">
+            <span class="challenger-clock">60<small>s</small></span>
+            <span class="challenger-float cf-a" data-hero-key="strawberry"></span>
+            <span class="challenger-float cf-b" data-hero-key="bluebow"></span>
+            <span class="challenger-float cf-c" data-hero-key="lilac"></span>
+          </div>
+        </section>
+
+        <div class="challenger-facts" aria-label="挑战者模式设置">
+          <span><b>60 秒</b><small>倒计时冲分</small></span>
+          <span><b>8 × 8</b><small>半盘 32 颗</small></span>
+          <span><b>4 格</b><small>候选格</small></span>
+          <span><b>12 次</b><small>旋转上限</small></span>
+        </div>
+
+        <ul class="challenger-rules">
+          <li>
+            <span class="cr-no">01</span>
+            <div><b>每 3 秒空投随机果冻</b><p>每次 2 颗，种类和落下的列都随机；64 格被占满就失败。</p></div>
+          </li>
+          <li>
+            <span class="cr-no">02</span>
+            <div><b>冰封果冻要靠旋转碎冰</b><p>3 块冰封果冻，冰角数字归零后才能摘；旋转一共只有 12 次。</p></div>
+          </li>
+          <li>
+            <span class="cr-no">03</span>
+            <div><b>配对 +100 分</b><p>候选格只有 4 格。60 秒结束按本局得分排行。</p></div>
+          </li>
+          <li class="is-gold">
+            <span class="cr-no">★</span>
+            <div><b>下一波前清盘 → 10000 分</b><p>空投落下前把棋盘和候选格全部清空，直接给出顶分！</p></div>
+          </li>
+        </ul>
+
+        <div class="challenger-cta">
+          <button id="challengerStart" class="btn btn-primary challenger-start" type="button">
+            <span>开始 60 秒挑战</span><i aria-hidden="true">→</i>
+          </button>
+          <div class="challenger-best">本机最高 <b id="challengerBest">—</b></div>
+        </div>
+
+        <section class="scoreboard" aria-labelledby="scoreboardTitle">
+          <header class="scoreboard-head">
+            <div>
+              <p class="scoreboard-kicker">LOCAL RANKING</p>
+              <h2 id="scoreboardTitle">本机排行榜</h2>
+            </div>
+            <span class="scoreboard-note">成绩只保存在这台设备</span>
+          </header>
+          <ol id="challengerRanking" class="scoreboard-list" aria-label="挑战者模式本机高分榜"></ol>
+          <p id="challengerRankEmpty" class="scoreboard-empty">还没有战绩。第一局，就等你来刷新最高分。</p>
+        </section>
       </div>
     </section>
 
@@ -1777,6 +2314,19 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
           <span class="coach-star" aria-hidden="true">✦</span>
           <span id="coachText">点一下最下面一排的果冻，把它摘下来。</span>
         </div>
+
+        <section id="challengeHud" class="challenge-hud" aria-label="挑战者模式状态">
+          <div class="hud-metrics">
+            <div class="hud-metric hud-time"><span>剩余</span><b><em id="hudTime">60.0</em><i>s</i></b></div>
+            <div class="hud-metric hud-score"><span>得分</span><b id="hudScore">0</b></div>
+            <div class="hud-metric hud-spins"><span>旋转</span><b id="hudSpins">12</b></div>
+          </div>
+          <div class="hud-drop">
+            <span class="hud-drop-label">下一波 <b id="hudDropIn">3.0s</b></span>
+            <span class="hud-drop-track" aria-hidden="true"><i id="hudDropFill"></i></span>
+            <span class="hud-drop-count">×2</span>
+          </div>
+        </section>
 
         <section class="board-zone" id="boardZone" aria-label="挂在墙上的果冻棋盘">
           <svg class="hanger" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">
@@ -1845,7 +2395,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
           </li>
           <li>
             <span class="rule-no">2</span>
-            <div><b>候选格凑成一对</b><p>每次摘下的果冻会先放进候选格；格子里有一样的，它们就成对消失。候选格只有 5 格，放满就结束啦。</p></div>
+            <div><b>候选格凑成一对</b><p>每次摘下的果冻会先放进候选格；格子里有一样的，它们就成对消失。候选格通常有 5 格，挑战者模式只有 4 格，放满就结束啦。</p></div>
           </li>
           <li>
             <span class="rule-no">3</span>
@@ -1853,11 +2403,11 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
           </li>
           <li>
             <span class="rule-no">4</span>
-            <div><b>旋转碎冰</b><p>正式挑战有约 10% 的冰封果冻。旋转后，与下方果冻或棋盘底边碰撞就会裂开一层冰；冰角的数字是还需碎裂的次数，碎完才能摘。点到没碎的冰块时，它会提示你继续旋转。</p></div>
+            <div><b>旋转碎冰</b><p>正式挑战和挑战者模式都有冰封果冻。旋转后，与下方果冻或棋盘底边碰撞就会裂开一层冰；冰角的数字是还需碎裂的次数，碎完才能摘。点到没碎的冰块时，它会提示你继续旋转。</p></div>
           </li>
           <li>
             <span class="rule-no">5</span>
-            <div><b>清空就赢了</b><p>棋盘和候选格都空了，就获得胜利。没有倒计时，慢慢想就好。</p></div>
+            <div><b>清空就赢了</b><p>教程和正式挑战没有倒计时，棋盘和候选格都空了就获胜。挑战者模式要在 60 秒内抢分，规则见入口页。</p></div>
           </li>
         </ol>
         <button id="rulesOk" class="btn btn-primary rules-ok" type="button">知道啦</button>
@@ -1877,6 +2427,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
         <div class="result-stats" aria-label="本局数据">
           <div class="stat"><b id="statMoves">0</b><span>摘取步数</span></div>
           <div class="stat"><b id="statPairs">0</b><span>配对成功</span></div>
+          <div class="stat stat-score"><b id="statScore">0</b><span>本局得分</span></div>
         </div>
         <div class="result-actions">
           <button id="resultAgain" class="btn btn-primary" type="button">再随机来一把</button>
@@ -1903,6 +2454,18 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   const ICONS = Object.fromEntries(ICON_META.icons.map((item) => [item.key, { ...item, src: ASSETS.iconData[item.key] }]));
   const ALL_KEYS = ICON_META.icons.map((item) => item.key);
   const TUTORIAL_KEYS = ICON_META.tutorial.slice();
+  const CHALLENGER = {
+    roundMs: 60000,
+    dropEveryMs: 3000,
+    dropSize: 2,
+    trayCap: 4,
+    rotationLimit: 12,
+    initialTypeCount: 16,
+    iceCount: 3,
+    pairScore: 100,
+    topScore: 10000,
+    maxScores: 8,
+  };
   const LEVELS = {
     tutorial: {
       key: 'tutorial',
@@ -1911,6 +2474,8 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       total: Math.floor((6 * 6 * 0.75) / 2) * 2,
       types: TUTORIAL_KEYS,
       label: '教程',
+      trayCap: 5,
+      generator: 'solvable',
     },
     challenge: {
       key: 'challenge',
@@ -1919,6 +2484,28 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       total: Math.floor((8 * 8 * 0.75) / 2) * 2,
       types: ALL_KEYS,
       label: '挑战',
+      trayCap: 5,
+      generator: 'rotationRich',
+      ice: true,
+      iceCount: 6,
+    },
+    challenger: {
+      key: 'challenger',
+      n: 8,
+      m: CHALLENGER.initialTypeCount,
+      total: Math.floor((8 * 8 * 0.5) / 2) * 2,
+      types: ALL_KEYS.slice(0, CHALLENGER.initialTypeCount),
+      dropTypes: ALL_KEYS,
+      initialTypeCount: CHALLENGER.initialTypeCount,
+      label: '挑战者',
+      trayCap: CHALLENGER.trayCap,
+      generator: 'rotationRich',
+      ice: true,
+      iceCount: CHALLENGER.iceCount,
+      rotationLimit: CHALLENGER.rotationLimit,
+      roundMs: CHALLENGER.roundMs,
+      dropEveryMs: CHALLENGER.dropEveryMs,
+      dropSize: CHALLENGER.dropSize,
     },
   };
   const T = {
@@ -1931,6 +2518,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     resultDelay: 160,
   };
   const PREFS_KEY = 'jelly-hop-prefs-v1';
+  const SCORES_KEY = 'jelly-hop-challenger-scores-v1';
 
   let prefs = { sound: true };
   try {
@@ -1948,11 +2536,18 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   const el = (id) => document.getElementById(id);
   const app = el('app');
   const menuScreen = el('menuScreen');
+  const challengerScreen = el('challengerScreen');
   const gameScreen = el('gameScreen');
   const gameMain = $('.game-main', gameScreen);
   const topbar = $('.topbar', gameScreen);
   const coach = el('coach');
   const coachText = el('coachText');
+  const challengeHud = el('challengeHud');
+  const hudTime = el('hudTime');
+  const hudScore = el('hudScore');
+  const hudSpins = el('hudSpins');
+  const hudDropIn = el('hudDropIn');
+  const hudDropFill = el('hudDropFill');
   const boardZone = el('boardZone');
   const boardRotor = el('boardRotor');
   const boardShell = el('boardShell');
@@ -1976,6 +2571,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   const resultMsg = el('resultMsg');
   const statMoves = el('statMoves');
   const statPairs = el('statPairs');
+  const statScore = el('statScore');
   const resultAgain = el('resultAgain');
   const resultHome = el('resultHome');
   const toast = el('toast');
@@ -1986,6 +2582,11 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   const restartBtn = el('restartBtn');
   const openRulesBtn = el('openRules');
   const heroBoardGrid = el('heroBoardGrid');
+  const challengerBack = el('challengerBack');
+  const challengerStart = el('challengerStart');
+  const challengerBest = el('challengerBest');
+  const challengerRanking = el('challengerRanking');
+  const challengerRankEmpty = el('challengerRankEmpty');
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const motionOK = () => !motionQuery.matches;
@@ -2023,10 +2624,23 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     return list;
   }
 
-  function reverseClick(cols, tray, c, x, n) {
+  // Level configs used by the generator need one concrete type list. For the
+  // challenger mode the 32-tile half board cannot hold all 18 types in pairs,
+  // so every seed draws 16 of the 18 icons while drops still use the full pool.
+  function resolveLevelConfig(mode, seed) {
+    const base = LEVELS[mode] || LEVELS.tutorial;
+    if (!base.initialTypeCount || !base.dropTypes || base.initialTypeCount >= base.dropTypes.length) return base;
+    const rng = makeRng((seed ^ 0x51A7E123) >>> 0);
+    const pool = base.dropTypes.slice();
+    shuffleInPlace(pool, rng);
+    const types = pool.slice(0, base.initialTypeCount);
+    return { ...base, types, m: types.length };
+  }
+
+  function reverseClick(cols, tray, c, x, n, maxTray = 4) {
     if (cols[c].length >= n) return null;
     const nt = tray.includes(x) ? tray.filter((v) => v !== x) : [...tray, x];
-    if (nt.length > 4) return null;
+    if (nt.length > maxTray) return null;
     const nc = cols.map((s, i) => (i === c ? [x, ...s] : s));
     return { cols: nc, tray: nt };
   }
@@ -2102,7 +2716,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   // Reverse-play construction: start from an empty board and un-pick tiles /
   // un-rotate the board until it holds `target` tiles with an empty tray.
   // Reversing this path is a guaranteed solution for the generated board.
-  function generateSolvable(n, m, target, rng, log = null) {
+  function generateSolvable(n, m, target, rng, log = null, maxTray = 4) {
     let cols = Array.from({ length: n }, () => []);
     let tray = [];
     let occ = 0;
@@ -2119,7 +2733,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
         for (let c = 0; c < n; c++) if (hs[c] < n) cs.push(c);
         if (!cs.length) return null;
         const c = cs[Math.floor(rng() * cs.length)];
-        const r = reverseClick(cols, tray, c, x, n);
+        const r = reverseClick(cols, tray, c, x, n, maxTray);
         if (!r) continue;
         cols = r.cols; tray = r.tray; occ++;
         if (log) log.push({ kind: 'click', col: c, type: x });
@@ -2157,7 +2771,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
         pick -= weights[i];
         if (pick <= 0) { c = cs[i]; break; }
       }
-      const r = reverseClick(cols, tray, c, x, n);
+      const r = reverseClick(cols, tray, c, x, n, maxTray);
       if (!r) continue;
       cols = r.cols; tray = r.tray; occ++;
       if (log) log.push({ kind: 'click', col: c, type: x });
@@ -2195,7 +2809,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
   // at full occupancy. The last `rotations` inverse steps become the first
   // forward rotations of the solution — ten guaranteed 90° turns before the
   // first pick. That gives the ice system plenty of real movement to use.
-  function generateRotationRich(n, m, target, rng, log = null, rotations = 10) {
+  function generateRotationRich(n, m, target, rng, log = null, rotations = 10, maxTray = 4) {
     if (target < 2 * m || (target - 2 * m) % 2 !== 0) return null;
     const extraPairs = (target - 2 * m) / 2;
     if (extraPairs > m) return null;
@@ -2206,13 +2820,13 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     shuffleInPlace(bonusTypes, rng);
     const pairTypes = [...allTypes, ...bonusTypes.slice(0, extraPairs)];
     shuffleInPlace(pairTypes, rng);
-    // Open 2–4 different types (tray size peaks at 4), then close them in a
-    // shuffled order. This keeps the candidate tray legal on every reverse
-    // step while avoiding same-type neighbours in the generated board.
+    // Open 2–4 different types (capped by the run's one-spare-slot tray
+    // limit), then close them in a shuffled order. This keeps the candidate
+    // tray legal on every reverse step while avoiding same-type neighbours.
     const chunks = [];
     while (pairTypes.length) {
       const remain = pairTypes.length;
-      const sizes = [2, 3, 4].filter((k) => k <= remain && remain - k !== 1);
+      const sizes = [2, 3, 4].filter((k) => k <= maxTray && k <= remain && remain - k !== 1);
       const k = sizes.length ? sizes[Math.floor(rng() * sizes.length)] : remain;
       chunks.push(pairTypes.splice(0, k));
     }
@@ -2250,7 +2864,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       for (const c of allowed) if (hs[c] < minH) minH = hs[c];
       const pool = allowed.filter((c) => hs[c] === minH);
       const c = pool[Math.floor(rng() * pool.length)];
-      const r = reverseClick(cols, tray, c, x, n);
+      const r = reverseClick(cols, tray, c, x, n, maxTray);
       if (!r) return null;
       cols = r.cols; tray = r.tray; occ++;
       if (log) log.push({ kind: 'click', col: c, type: x });
@@ -2275,18 +2889,21 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     for (let attempt = 0; attempt < 40; attempt++) {
       const rng = makeRng((seed + Math.imul(attempt, 0x9E3779B1)) >>> 0);
       const attemptLog = log ? [] : null;
-      const cols = cfg.key === 'challenge'
-        ? generateRotationRich(cfg.n, cfg.m, cfg.total, rng, attemptLog, 10)
-        : generateSolvable(cfg.n, cfg.m, cfg.total, rng, attemptLog);
+      // One tray slot is always left free to receive the next tile. With a
+      // 4-slot challenger tray the verified path must therefore peak at 3.
+      const maxTray = Math.max(1, (cfg.trayCap || 5) - 1);
+      const cols = cfg.generator === 'rotationRich'
+        ? generateRotationRich(cfg.n, cfg.m, cfg.total, rng, attemptLog, 10, maxTray)
+        : generateSolvable(cfg.n, cfg.m, cfg.total, rng, attemptLog, maxTray);
       if (cols) {
         const seen = new Set();
         for (const stack of cols) for (const type of stack) seen.add(type);
         if (seen.size !== cfg.m) continue;
-        if (cfg.key === 'challenge') {
+        if (cfg.ice) {
           const qual = countRotationQualifications(cols, cfg.n, attemptLog, cfg.types);
           let eligible = 0;
           for (const count of qual.values()) if (count >= 1) eligible++;
-          if (eligible < Math.round(cfg.n * cfg.n * 0.1)) continue;
+          if (eligible < (cfg.iceCount || iceTargetCount(cfg.n))) continue;
         }
         if (log && attemptLog) log.push(...attemptLog);
         return cols;
@@ -2315,7 +2932,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     return out;
   }
 
-  function verifyLog(cols, n, log) {
+  function verifyLog(cols, n, log, trayLimit = 5) {
     let cur = cols.map((s) => s.slice());
     let tray = [];
     let clicks = 0;
@@ -2330,7 +2947,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
         const idx = tray.indexOf(op.type);
         if (idx >= 0) tray.splice(idx, 1);
         else tray.push(op.type);
-        if (tray.length >= 5) return { ok: false, reason: 'tray full', step: i };
+        if (tray.length >= trayLimit) return { ok: false, reason: 'tray full', step: i };
         clicks++;
       }
     }
@@ -2659,6 +3276,10 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
         tone(1975.53, 0.075, 'triangle', 0.028, 0);
         tone(2637.02, 0.09, 'sine', 0.018, 0.05);
         tone(1567.98, 0.18, 'sine', 0.02, 0.085);
+      } else if (name === 'drop') {
+        tone(196, 0.13, 'sine', 0.045, 0, 130);
+        tone(392, 0.09, 'triangle', 0.025, 0.055, 330);
+        tone(784, 0.07, 'sine', 0.015, 0.11, 990);
       }
     }
     function startClickBuffer(volume, rate, when = 0) {
@@ -2722,10 +3343,15 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     mode: 'tutorial', cfg: LEVELS.tutorial, n: 6, typeKeys: LEVELS.tutorial.types.slice(),
     board: [], tray: [], boardCount: 0, total: 0, active: false, locked: true,
     seed: 0, token: 0, moves: 0, pairs: 0, rotations: 0, result: null, iceTotal: 0, iceRemaining: 0,
+    score: 0, finalScore: 0, endReason: null, dropWaves: 0, dropRng: null,
+    roundStartedAt: 0, roundEndsAt: 0, nextDropAt: 0, clockPausedAt: 0,
+    lastScorePlace: null, lastScoreRecorded: false, lastScoreBest: false,
+    nextTileId: 1,
   };
   let cellEls = [];
   let tileEls = new Map();
   let traySlots = [];
+  let challengeRaf = 0;
   let denyTimer = 0;
   let deniedCell = null;
   let toastTimer = 0;
@@ -2837,7 +3463,16 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       if (key) cell.append(makeMiniJelly(key));
       heroBoardGrid.append(cell);
     });
-    for (let i = 0; i < 5; i++) {
+    ensureTraySlots(5);
+    initBubbles();
+  }
+
+  function ensureTraySlots(count) {
+    if (traySlots.length === count) return;
+    trayRow.replaceChildren();
+    traySlots = [];
+    trayRow.dataset.capacity = String(count);
+    for (let i = 0; i < count; i++) {
       const slot = document.createElement('div');
       slot.className = 'tray-slot';
       slot.dataset.index = String(i);
@@ -2850,7 +3485,6 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       trayRow.append(slot);
       traySlots.push(slot);
     }
-    initBubbles();
   }
 
   function buildBoardGrid(n) {
@@ -2932,12 +3566,204 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     remainCount.textContent = String(state.boardCount);
   }
 
+  function trayCapacity() {
+    return state.cfg.trayCap || 5;
+  }
+
+  function rotationsLeft() {
+    const limit = state.cfg.rotationLimit;
+    return Number.isFinite(limit) ? Math.max(0, limit - state.rotations) : Infinity;
+  }
+
+  function isChallenger() {
+    return state.mode === 'challenger' && Boolean(state.cfg.roundMs);
+  }
+
+  function formatTenths(ms) {
+    return (Math.ceil(Math.max(0, ms) / 100) / 10).toFixed(1);
+  }
+
+  function challengeTimeLeft(now = performance.now()) {
+    if (!isChallenger()) return 0;
+    if (!state.roundStartedAt) return state.cfg.roundMs;
+    return Math.max(0, state.roundEndsAt - (state.clockPausedAt || now));
+  }
+
+  function challengeDropLeft(now = performance.now()) {
+    if (!isChallenger()) return 0;
+    if (!state.roundStartedAt) return state.cfg.dropEveryMs;
+    return Math.max(0, state.nextDropAt - (state.clockPausedAt || now));
+  }
+
+  function updateChallengeHud(now = performance.now()) {
+    if (!isChallenger()) return;
+    const timeLeft = challengeTimeLeft(now);
+    const dropLeft = challengeDropLeft(now);
+    hudTime.textContent = formatTenths(timeLeft);
+    hudScore.textContent = String(state.score);
+    const left = rotationsLeft();
+    hudSpins.textContent = Number.isFinite(left) ? String(left) : '∞';
+    hudDropIn.textContent = `${formatTenths(dropLeft)}s`;
+    const fraction = Math.max(0, Math.min(1, 1 - dropLeft / state.cfg.dropEveryMs));
+    hudDropFill.style.width = `${(fraction * 100).toFixed(1)}%`;
+    challengeHud.classList.toggle('is-urgent', Boolean(state.roundStartedAt) && timeLeft <= 10000 && state.active);
+    challengeHud.classList.toggle('is-drop-soon', Boolean(state.roundStartedAt) && dropLeft <= 1000 && state.active);
+    challengeHud.dataset.dropSoon = String(Boolean(state.roundStartedAt) && dropLeft <= 1000 && state.active);
+  }
+
+  function stopChallengerClock() {
+    if (challengeRaf) cancelAnimationFrame(challengeRaf);
+    challengeRaf = 0;
+  }
+
+  function startChallengerClock(token) {
+    stopChallengerClock();
+    if (token !== state.token || !state.active || !isChallenger()) return;
+    const now = performance.now();
+    state.roundStartedAt = now;
+    state.roundEndsAt = now + state.cfg.roundMs;
+    state.nextDropAt = now + state.cfg.dropEveryMs;
+    state.clockPausedAt = 0;
+    updateChallengeHud(now);
+    challengeRaf = requestAnimationFrame(challengerFrame);
+  }
+
+  function challengerFrame() {
+    challengeRaf = 0;
+    if (!state.active || !isChallenger() || state.clockPausedAt) return;
+    const now = performance.now();
+    updateChallengeHud(now);
+    if (!state.locked) {
+      if (state.roundStartedAt && now >= state.roundEndsAt) {
+        finishChallenger('timeup');
+        return;
+      }
+      if (state.roundStartedAt && now >= state.nextDropAt) {
+        dropChallengerWave();
+      }
+    }
+    if (state.active && isChallenger() && !state.clockPausedAt) {
+      challengeRaf = requestAnimationFrame(challengerFrame);
+    }
+  }
+
+  function pauseChallengerClock() {
+    if (!state.active || !isChallenger() || !state.roundStartedAt || state.clockPausedAt) return;
+    state.clockPausedAt = performance.now();
+  }
+
+  function resumeChallengerClock() {
+    if (!state.active || !isChallenger() || !state.roundStartedAt || !state.clockPausedAt) return;
+    const now = performance.now();
+    const delta = now - state.clockPausedAt;
+    state.roundEndsAt += delta;
+    state.nextDropAt += delta;
+    state.roundStartedAt += delta;
+    state.clockPausedAt = 0;
+    updateChallengeHud(now);
+    if (!challengeRaf) challengeRaf = requestAnimationFrame(challengerFrame);
+  }
+
+  function sortChallengerScores(list) {
+    return list.sort((a, b) => b.score - a.score || a.at - b.at);
+  }
+
+  function sanitizeChallengerScore(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const score = Math.round(Number(raw.score));
+    const at = Number(raw.at);
+    if (!Number.isFinite(score) || score <= 0 || score > CHALLENGER.topScore) return null;
+    if (!Number.isFinite(at) || at <= 0) return null;
+    const reasons = ['clear', 'timeup', 'full', 'tray'];
+    return {
+      score,
+      at: Math.round(at),
+      reason: reasons.includes(raw.reason) ? raw.reason : 'timeup',
+      pairs: Math.max(0, Math.round(Number(raw.pairs) || 0)),
+      moves: Math.max(0, Math.round(Number(raw.moves) || 0)),
+    };
+  }
+
+  function readChallengerScores() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SCORES_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return sortChallengerScores(raw.map(sanitizeChallengerScore).filter(Boolean)).slice(0, CHALLENGER.maxScores);
+    } catch {
+      return [];
+    }
+  }
+
+  function recordChallengerScore(reason) {
+    const score = state.finalScore;
+    if (!Number.isFinite(score) || score <= 0) return { recorded: false, place: null, isBest: false };
+    const previous = readChallengerScores();
+    const previousBest = previous.length ? previous[0].score : 0;
+    const entry = { score, at: Date.now(), reason, pairs: state.pairs, moves: state.moves };
+    const sorted = sortChallengerScores([...previous, entry]);
+    const place = sorted.indexOf(entry) + 1;
+    const kept = sorted.slice(0, CHALLENGER.maxScores);
+    try { localStorage.setItem(SCORES_KEY, JSON.stringify(kept)); } catch { /* optional */ }
+    return { recorded: place <= CHALLENGER.maxScores, place, isBest: score > previousBest };
+  }
+
+  function challengerScoreReason(reason) {
+    if (reason === 'clear') return '完美清盘';
+    if (reason === 'timeup') return '60 秒完赛';
+    if (reason === 'full') return '棋盘堵满';
+    return '候选格满';
+  }
+
+  function formatChallengerScoreTime(at) {
+    const d = new Date(at);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function renderChallengerRanking() {
+    const entries = readChallengerScores();
+    challengerBest.textContent = entries.length ? String(entries[0].score) : '—';
+    challengerRanking.replaceChildren();
+    challengerRankEmpty.hidden = entries.length > 0;
+    entries.forEach((entry, index) => {
+      const row = document.createElement('li');
+      row.className = 'score-row';
+      if (entry.reason === 'clear') row.classList.add('is-clear');
+      row.setAttribute('aria-label', `第${index + 1}名，${entry.score}分，${challengerScoreReason(entry.reason)}，${formatChallengerScoreTime(entry.at)}`);
+      const rank = document.createElement('span');
+      rank.className = 'score-rank';
+      rank.textContent = String(index + 1);
+      const points = document.createElement('span');
+      points.className = 'score-points';
+      const value = document.createElement('b');
+      value.textContent = String(entry.score);
+      const unit = document.createElement('small');
+      unit.textContent = '分';
+      points.append(value, unit);
+      const detail = document.createElement('span');
+      detail.className = 'score-detail';
+      const reason = document.createElement('em');
+      reason.textContent = challengerScoreReason(entry.reason);
+      const when = document.createElement('time');
+      when.dateTime = new Date(entry.at).toISOString();
+      when.textContent = formatChallengerScoreTime(entry.at);
+      detail.append(reason, when);
+      row.append(rank, points, detail);
+      challengerRanking.append(row);
+    });
+  }
+
   function syncLock() {
     const locked = state.locked || !state.active;
+    const noSpins = isChallenger() && rotationsLeft() <= 0;
     boardGrid.classList.toggle('is-locked', locked);
     gameScreen.classList.toggle('is-locked', locked);
+    gameScreen.classList.toggle('is-no-spins', noSpins);
     boardGrid.setAttribute('aria-busy', String(locked));
-    rotBtns.forEach((btn) => { btn.disabled = locked; });
+    rotBtns.forEach((btn) => {
+      btn.disabled = locked || noSpins;
+      btn.setAttribute('aria-disabled', String(locked || noSpins));
+    });
     $$('.tile.can-pick', boardGrid).forEach((node) => node.setAttribute('aria-disabled', String(locked)));
   }
 
@@ -3074,19 +3900,21 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     const h = gameScreen.clientHeight;
     const w = gameScreen.clientWidth;
     const coachVisible = getComputedStyle(coach).display !== 'none';
+    const hudVisible = isChallenger() && getComputedStyle(challengeHud).display !== 'none';
     const topH = topbar.offsetHeight;
     const coachH = coachVisible ? coach.offsetHeight : 0;
+    const hudH = hudVisible ? challengeHud.offsetHeight : 0;
     const trayH = trayPanel.offsetHeight;
     const controlsH = controls.offsetHeight;
     const ms = getComputedStyle(gameMain);
     const padTop = Number.parseFloat(ms.paddingTop) || 0;
     const padBottom = Number.parseFloat(ms.paddingBottom) || 0;
     const gap = Number.parseFloat(ms.gap) || 6;
-    const items = coachVisible ? 4 : 3;
+    const items = 3 + (coachVisible ? 1 : 0) + (hudVisible ? 1 : 0);
     const gapTotal = gap * (items - 1);
     const hangH = Number.parseFloat(getComputedStyle(boardZone).paddingTop) || 18;
     const extra = 8;
-    const avail = h - topH - padTop - padBottom - coachH - trayH - controlsH - gapTotal - hangH - extra;
+    const avail = h - topH - padTop - padBottom - coachH - hudH - trayH - controlsH - gapTotal - hangH - extra;
     const widthCap = w - (state.mode === 'tutorial' ? 28 : 16);
     const maxCap = state.mode === 'tutorial' ? 360 : 480;
     const next = Math.max(152, Math.floor(Math.min(avail, widthCap, maxCap)));
@@ -3361,8 +4189,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     return Math.round(n * n * 0.1);
   }
 
-  function assignIceBlocks(board, n, seed, qualifications) {
-    const total = iceTargetCount(n);
+  function assignIceBlocks(board, n, seed, qualifications, total = iceTargetCount(n)) {
     const candidates = [];
     for (const row of board) {
       for (const tile of row) {
@@ -3426,6 +4253,8 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     if (!state.active) return;
     const token = state.token;
     const win = kind === 'win';
+    const challenger = state.mode === 'challenger';
+    const reason = state.endReason;
     state.active = false;
     state.locked = true;
     state.result = kind;
@@ -3433,17 +4262,53 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     clearReachHint();
     hideToast();
     resultOverlay.dataset.kind = kind;
-    emblemMain.textContent = win ? '✦' : '5/5';
-    resultKicker.textContent = win ? 'JELLY CLEAR!' : 'POCKET FULL';
-    resultTitle.textContent = win ? '清空啦！' : '格子满出来啦';
-    resultMsg.textContent = win
-      ? '整面果冻墙都被你收好啦，清得真干净！'
-      : (state.boardCount === 0
-        ? '棋盘已经空啦，但候选格里还剩着果冻。再随机来一把吧。'
-        : '候选格已经装满 5 颗不同的果冻。先清掉能配对的，或者重新洗一把～');
+    resultOverlay.dataset.mode = challenger ? 'challenger' : 'classic';
+    emblemMain.classList.remove('is-top-score');
+    if (challenger) {
+      const finalScore = Number(state.finalScore) || 0;
+      const extra = state.lastScoreBest
+        ? ' 刷新本机最高分！'
+        : (state.lastScoreRecorded && state.lastScorePlace ? ` 本机排行榜第 ${state.lastScorePlace} 名。` : '');
+      if (reason === 'clear') {
+        emblemMain.textContent = String(CHALLENGER.topScore);
+        emblemMain.classList.add('is-top-score');
+        resultKicker.textContent = 'PERFECT CLEAR!';
+        resultTitle.textContent = '完美清盘！';
+        resultMsg.textContent = `在下一波空投前清空棋盘，直接拿下 ${CHALLENGER.topScore} 分顶分！${extra}`;
+      } else if (reason === 'timeup') {
+        emblemMain.textContent = '60s';
+        resultKicker.textContent = 'TIME UP!';
+        resultTitle.textContent = '60 秒到！';
+        resultMsg.textContent = `坚持满 60 秒，本局得到 ${finalScore} 分。${extra}`;
+      } else if (reason === 'full') {
+        emblemMain.textContent = 'FULL';
+        resultKicker.textContent = 'BOARD FULL!';
+        resultTitle.textContent = '棋盘铺满啦';
+        resultMsg.textContent = `空投把棋盘塞满了，本局得到 ${finalScore} 分。${extra}`;
+      } else {
+        emblemMain.textContent = `${trayCapacity()}/${trayCapacity()}`;
+        resultKicker.textContent = 'POCKET FULL';
+        resultTitle.textContent = '格子满出来啦';
+        resultMsg.textContent = `候选格已经装满 ${trayCapacity()} 颗不同的果冻，本局得到 ${finalScore} 分。${extra}`;
+      }
+      statScore.textContent = String(finalScore);
+      resultAgain.textContent = '再挑战一次';
+      resultHome.textContent = '返回挑战者页';
+    } else {
+      emblemMain.textContent = win ? '✦' : '5/5';
+      resultKicker.textContent = win ? 'JELLY CLEAR!' : 'POCKET FULL';
+      resultTitle.textContent = win ? '清空啦！' : '格子满出来啦';
+      resultMsg.textContent = win
+        ? '整面果冻墙都被你收好啦，清得真干净！'
+        : (state.boardCount === 0
+          ? '棋盘已经空啦，但候选格里还剩着果冻。再随机来一把吧。'
+          : '候选格已经装满 5 颗不同的果冻。先清掉能配对的，或者重新洗一把～');
+      statScore.textContent = '0';
+      resultAgain.textContent = win ? '再随机来一把' : '重新来一把';
+      resultHome.textContent = '换个难度';
+    }
     statMoves.textContent = String(state.moves);
     statPairs.textContent = String(state.pairs);
-    resultAgain.textContent = win ? '再随机来一把' : '重新来一把';
     $$('.tile.can-pick', boardGrid).forEach((node) => {
       node.classList.remove('can-pick');
       node.removeAttribute('tabindex');
@@ -3454,7 +4319,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       delete node.dataset.col;
     });
     syncLock();
-    Sound.fx(win ? 'win' : 'lose');
+    Sound.fx(challenger && reason === 'timeup' ? 'win' : (win ? 'win' : 'lose'));
     resultOverlay.hidden = false;
     requestAnimationFrame(() => resultOverlay.classList.add('is-visible'));
     if (win) setTimeout(() => { if (state.token === token) spawnConfetti(54); }, 150);
@@ -3467,20 +4332,36 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
      Starting, leaving, rotating, picking
      ------------------------------------------------------------------------ */
   function startGame(mode, options = {}) {
-    const cfg = LEVELS[mode] || LEVELS.tutorial;
+    const baseCfg = LEVELS[mode] || LEVELS.tutorial;
+    const seed = (options.seed ?? randomSeed()) >>> 0;
+    const cfg = resolveLevelConfig(baseCfg.key, seed);
+    stopChallengerClock();
     state.token++;
     const token = state.token;
     state.active = true;
     state.locked = true;
     state.result = null;
+    state.endReason = null;
     state.mode = cfg.key;
     state.cfg = cfg;
     state.n = cfg.n;
     state.typeKeys = cfg.types.slice();
+    state.dropTypes = (cfg.dropTypes || cfg.types).slice();
     state.moves = 0;
     state.pairs = 0;
     state.rotations = 0;
-    state.seed = (options.seed ?? randomSeed()) >>> 0;
+    state.score = 0;
+    state.finalScore = 0;
+    state.dropWaves = 0;
+    state.dropRng = makeRng((seed ^ 0xD20F5A11) >>> 0);
+    state.roundStartedAt = 0;
+    state.roundEndsAt = 0;
+    state.nextDropAt = 0;
+    state.clockPausedAt = 0;
+    state.lastScorePlace = null;
+    state.lastScoreRecorded = false;
+    state.lastScoreBest = false;
+    state.seed = seed;
     state.tray = [];
     Sound.startBgm();
     Sound.playClick(0.74, 1.02);
@@ -3495,28 +4376,36 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     boardShell.getAnimations().forEach((animation) => animation.cancel());
     fxLayer.replaceChildren();
     menuScreen.hidden = true;
+    challengerScreen.hidden = true;
     gameScreen.hidden = false;
     gameScreen.dataset.mode = cfg.key;
+    ensureTraySlots(cfg.trayCap || 5);
     levelName.textContent = cfg.label;
     levelMeta.textContent = `${cfg.n}×${cfg.n}`;
+    trayPanel.setAttribute('aria-label', `候选格，共${cfg.trayCap || 5}格`);
+    homeBtn.setAttribute('aria-label', cfg.key === 'challenger' ? '返回挑战者页' : '返回选择关卡');
+    homeBtn.title = cfg.key === 'challenger' ? '返回挑战者页' : '返回选择关卡';
     coachText.textContent = '点一下最下面一排的果冻，把它摘下来。';
     boardGrid.classList.remove('is-locked');
-    const buildLog = cfg.key === 'challenge' ? [] : null;
+    const buildLog = cfg.ice ? [] : null;
     const cols = generateCols(cfg, state.seed, buildLog);
     if (!cols) {
       // The reverse generator succeeds for every normal seed; this keeps the
       // game usable even if an exotic PRNG fails unexpectedly.
       console.error('Jelly Hop: board generation failed', state.seed);
+      state.active = false;
+      goHome();
       return;
     }
     state.board = boardFromCols(cols, state.typeKeys);
     state.boardCount = countTiles(state.board);
     state.total = state.boardCount;
+    state.nextTileId = state.total + 1;
     state.iceTotal = 0;
     state.iceRemaining = 0;
-    if (cfg.key === 'challenge') {
+    if (cfg.ice) {
       const qualifications = countRotationQualifications(cols, cfg.n, buildLog, cfg.types);
-      const assigned = assignIceBlocks(state.board, cfg.n, state.seed, qualifications);
+      const assigned = assignIceBlocks(state.board, cfg.n, state.seed, qualifications, cfg.iceCount);
       if (!assigned) console.error('Jelly Hop: ice assignment failed', state.seed);
       for (const row of state.board) {
         for (const tile of row) {
@@ -3531,6 +4420,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     renderBoard();
     renderTray();
     updateRemaining();
+    updateChallengeHud();
     syncLock();
     lastBoardSize = 0;
     fitBoard();
@@ -3542,6 +4432,7 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       state.locked = false;
       syncLock();
       updateCoach();
+      if (isChallenger()) startChallengerClock(token);
     }, introWait);
   }
 
@@ -3571,10 +4462,14 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     return maxDelay + 410;
   }
 
-  function goHome() {
+  function teardownGame() {
+    stopChallengerClock();
     state.token++;
     state.active = false;
     state.locked = true;
+    state.roundStartedAt = 0;
+    state.roundEndsAt = 0;
+    state.clockPausedAt = 0;
     clearCoachHints();
     clearReachHint();
     hideToast();
@@ -3585,15 +4480,35 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     boardRotor.style.transform = '';
     fxLayer.replaceChildren();
     gameScreen.hidden = true;
+    lastBoardSize = 0;
+  }
+
+  function goHome() {
+    teardownGame();
+    challengerScreen.hidden = true;
     menuScreen.hidden = false;
     menuScreen.scrollTop = 0;
-    lastBoardSize = 0;
+    Sound.fx('ui');
+  }
+
+  function goChallengerScreen() {
+    teardownGame();
+    menuScreen.hidden = true;
+    gameScreen.hidden = true;
+    challengerScreen.hidden = false;
+    renderChallengerRanking();
+    challengerScreen.scrollTop = 0;
     Sound.fx('ui');
   }
 
   async function rotateBoard(dir) {
     if (!state.active || state.locked) return;
     if (state.boardCount === 0) return;
+    if (isChallenger() && rotationsLeft() <= 0) {
+      showToast('旋转次数用尽啦 · 只能靠摘取继续');
+      Sound.fx('deny');
+      return;
+    }
     const token = state.token;
     state.locked = true;
     clearCoachHints();
@@ -3616,8 +4531,9 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     boardRotor.classList.remove('is-spinning', 'is-cw', 'is-ccw');
     state.board = rotateBoardWithGravity(state.board, state.n, dir);
     state.rotations++;
+    updateChallengeHud();
     const iceEvents = [];
-    if (state.mode === 'challenge') {
+    if (state.cfg.ice) {
       const afterPositions = tilePositions(state.board);
       for (const [id, now] of afterPositions) {
         const tile = now.tile;
@@ -3659,6 +4575,125 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     state.locked = false;
     syncLock();
     updateCoach();
+    updateChallengeHud();
+  }
+
+  function pickRandomDropColumns(count, rng) {
+    const heights = [];
+    for (let c = 0; c < state.n; c++) {
+      let h = 0;
+      for (let r = 0; r < state.n; r++) if (state.board[r][c]) h++;
+      heights.push(h);
+    }
+    const sim = heights.slice();
+    const cols = [];
+    for (let i = 0; i < count; i++) {
+      const available = [];
+      for (let c = 0; c < state.n; c++) if (sim[c] < state.n) available.push(c);
+      if (!available.length) break;
+      // Every column that still has room is an equally likely landing spot.
+      // This deliberately abandons the old "shortest column" bias.
+      const c = available[Math.floor(rng() * available.length)];
+      cols.push(c);
+      sim[c]++;
+    }
+    return cols;
+  }
+
+  async function dropChallengerWave() {
+    if (!state.active || state.locked || !isChallenger() || !state.roundStartedAt) return;
+    const token = state.token;
+    state.locked = true;
+    clearCoachHints();
+    clearReachHint();
+    syncLock();
+    state.nextDropAt += state.cfg.dropEveryMs;
+    const free = state.n * state.n - state.boardCount;
+    if (free <= 0) {
+      finishChallenger('full');
+      return;
+    }
+    const rng = state.dropRng || Math.random;
+    const count = Math.min(state.cfg.dropSize, free);
+    const cols = pickRandomDropColumns(count, rng);
+    if (!cols.length) {
+      finishChallenger('full');
+      return;
+    }
+    const oldRects = getTileRects();
+    const added = [];
+    for (const c of cols) {
+      let row = state.n - 1;
+      while (row >= 0 && state.board[row][c]) row--;
+      if (row < 0) continue;
+      // Each incoming jelly independently rolls its own type from the full
+      // 18-icon pool. They are no longer forced to be an identical pair.
+      const type = state.dropTypes[Math.floor(rng() * state.dropTypes.length)];
+      const tile = { id: state.nextTileId++, type, iceLeft: 0 };
+      state.board[row][c] = tile;
+      state.boardCount++;
+      added.push(tile);
+    }
+    state.dropWaves++;
+    renderBoard();
+    animateFromRects(oldRects, T.drop);
+    if (motionOK()) {
+      added.forEach((tile, index) => {
+        const node = tileEls.get(tile.id);
+        if (!node) return;
+        node.animate([
+          { transform: 'translateY(-150%) scale(.72) rotate(-8deg)', opacity: 0 },
+          { transform: 'translateY(3%) scale(1.07) rotate(2deg)', opacity: 1, offset: .82 },
+          { transform: 'translateY(0) scale(1) rotate(0deg)', opacity: 1 },
+        ], {
+          duration: T.fly + 120,
+          delay: index * 55,
+          easing: 'cubic-bezier(.2, .82, .3, 1.05)',
+          fill: 'backwards',
+        });
+      });
+    }
+    updateRemaining();
+    updateChallengeHud();
+    Sound.fx('drop');
+    const labelCounts = new Map();
+    for (const tile of added) {
+      const label = ICONS[tile.type].label;
+      labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
+    }
+    const summary = Array.from(labelCounts, ([label, n]) => n > 1 ? `${label} ×${n}` : label).join('、');
+    showToast(`寒潮空投 · ${summary}`);
+    srStatus.textContent = '';
+    void srStatus.offsetWidth;
+    srStatus.textContent = `寒潮空投！${summary}，${added.length} 颗落到棋盘顶部。`;
+    syncLock();
+    await wait(dur(T.drop) + (motionOK() ? 35 : 2));
+    if (token !== state.token) return;
+    if (state.boardCount >= state.n * state.n) {
+      finishChallenger('full');
+      return;
+    }
+    state.locked = false;
+    syncLock();
+    updateCoach();
+    updateChallengeHud();
+  }
+
+  function finishChallenger(reason) {
+    if (!state.active || !isChallenger()) return;
+    stopChallengerClock();
+    state.clockPausedAt = 0;
+    state.locked = true;
+    if (reason === 'clear') state.score = CHALLENGER.topScore;
+    state.finalScore = state.score;
+    state.endReason = reason;
+    const result = recordChallengerScore(reason);
+    state.lastScoreRecorded = result.recorded;
+    state.lastScorePlace = result.place;
+    state.lastScoreBest = result.isBest;
+    updateChallengeHud();
+    syncLock();
+    showResult(reason === 'clear' ? 'win' : (reason === 'timeup' ? 'score' : 'lose'));
   }
 
   async function pickTile(col) {
@@ -3762,9 +4797,10 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       const bx = burst.left + burst.width / 2;
       const by = burst.top + burst.height / 2;
       spawnBurst(bx, by, tile.type, 12);
-      showFloatNote(bx, by - 18, '配对 +1');
+      showFloatNote(bx, by - 18, isChallenger() ? `配对 +${CHALLENGER.pairScore}` : '配对 +1');
       state.tray = preTray.filter((_, i) => i !== matchIndex && i !== preTray.length - 1);
       state.pairs++;
+      if (isChallenger()) state.score += CHALLENGER.pairScore;
       renderTray();
       updateRemaining();
       if (state.mode === 'challenge') showToast('配对成功 · 收好两颗果冻');
@@ -3774,7 +4810,34 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     }
     updateCoach();
 
-    const lost = state.tray.length >= 5 || (state.boardCount === 0 && state.tray.length > 0);
+    if (isChallenger()) {
+      updateChallengeHud();
+      if (state.boardCount === 0 && state.tray.length === 0) {
+        state.locked = true;
+        syncLock();
+        await wait(dur(T.resultDelay));
+        if (token !== state.token) return;
+        finishChallenger('clear');
+        return;
+      }
+      if (state.tray.length >= trayCapacity()) {
+        state.locked = true;
+        syncLock();
+        await wait(dur(T.resultDelay));
+        if (token !== state.token) return;
+        finishChallenger('tray');
+        return;
+      }
+      // A half-empty tray with an empty board is not a loss here: the next
+      // timed drop can still complete the pair, so simply keep playing.
+      state.locked = false;
+      syncLock();
+      updateCoach();
+      updateChallengeHud();
+      return;
+    }
+
+    const lost = state.tray.length >= trayCapacity() || (state.boardCount === 0 && state.tray.length > 0);
     const won = state.boardCount === 0 && state.tray.length === 0;
     if (won || lost) {
       state.locked = true;
@@ -3804,8 +4867,17 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     $$('.mode-card', menuScreen).forEach((card) => {
       card.addEventListener('click', () => {
         Sound.startBgm();
-        startGame(card.dataset.mode);
+        if (card.dataset.mode === 'challenger') goChallengerScreen();
+        else startGame(card.dataset.mode);
       });
+    });
+    challengerBack.addEventListener('click', () => {
+      Sound.playClick(0.6, 1.03);
+      goHome();
+    });
+    challengerStart.addEventListener('click', () => {
+      Sound.startBgm();
+      startGame('challenger');
     });
     openRulesBtn.addEventListener('click', openRules);
     rulesClose.addEventListener('click', closeRules);
@@ -3813,7 +4885,8 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     rulesOverlay.addEventListener('click', (event) => { if (event.target === rulesOverlay) closeRules(); });
     homeBtn.addEventListener('click', () => {
       Sound.playClick(0.6, 1.03);
-      goHome();
+      if (state.mode === 'challenger') goChallengerScreen();
+      else goHome();
     });
     restartBtn.addEventListener('click', () => {
       if (gameScreen.hidden) return;
@@ -3857,7 +4930,8 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     });
     resultHome.addEventListener('click', () => {
       Sound.playClick(0.6, 1.03);
-      goHome();
+      if (state.mode === 'challenger') goChallengerScreen();
+      else goHome();
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !rulesOverlay.hidden) {
@@ -3871,7 +4945,12 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
       else if (k === 'e' || k === 'd') rotateBoard('cw');
     });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) Sound.resumeIfWanted();
+      if (document.hidden) {
+        pauseChallengerClock();
+      } else {
+        resumeChallengerClock();
+        Sound.resumeIfWanted();
+      }
     });
     window.addEventListener('resize', scheduleFit);
     window.addEventListener('orientationchange', () => setTimeout(scheduleFit, 180));
@@ -3891,7 +4970,9 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     state.active = false;
     state.locked = true;
     menuScreen.hidden = false;
+    challengerScreen.hidden = true;
     gameScreen.hidden = true;
+    renderChallengerRanking();
     scheduleBgmBackgroundLoad();
   }
 
@@ -3917,9 +4998,11 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
 
   window.__JELLY_DEBUG__ = {
     LEVELS,
+    CHALLENGER,
     getState: () => state,
-    generateCols: (mode, seed, log = null) => generateCols(LEVELS[mode], seed >>> 0, log),
-    verifyLog: (cols, n, log) => verifyLog(cols, n, log),
+    generateCols: (mode, seed, log = null) => generateCols(resolveLevelConfig(mode, seed >>> 0), seed >>> 0, log),
+    resolveLevelConfig,
+    verifyLog: (cols, n, log, trayLimit = 5) => verifyLog(cols, n, log, trayLimit),
     forwardRotateTypes,
     inverseRotate,
     generateRotationRich,
@@ -3932,6 +5015,15 @@ body.bgm-loading .js-sound-btn .sound-meter { display: block; }
     countRotationQualifications,
     assignIceBlocks,
     iceTargetCount,
+    readChallengerScores,
+    finishChallenger,
+    dropChallengerWave,
+    pauseChallengerClock,
+    resumeChallengerClock,
+    renderBoard,
+    renderTray,
+    updateRemaining,
+    scoreKey: SCORES_KEY,
     sound: () => Sound.snapshot(),
     startWithSeed: (mode, seed) => startGame(mode, { seed }),
   };

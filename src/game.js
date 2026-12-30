@@ -7,6 +7,18 @@
   const ICONS = Object.fromEntries(ICON_META.icons.map((item) => [item.key, { ...item, src: ASSETS.iconData[item.key] }]));
   const ALL_KEYS = ICON_META.icons.map((item) => item.key);
   const TUTORIAL_KEYS = ICON_META.tutorial.slice();
+  const CHALLENGER = {
+    roundMs: 60000,
+    dropEveryMs: 3000,
+    dropSize: 2,
+    trayCap: 4,
+    rotationLimit: 12,
+    initialTypeCount: 16,
+    iceCount: 3,
+    pairScore: 100,
+    topScore: 10000,
+    maxScores: 8,
+  };
   const LEVELS = {
     tutorial: {
       key: 'tutorial',
@@ -15,6 +27,8 @@
       total: Math.floor((6 * 6 * 0.75) / 2) * 2,
       types: TUTORIAL_KEYS,
       label: '教程',
+      trayCap: 5,
+      generator: 'solvable',
     },
     challenge: {
       key: 'challenge',
@@ -23,6 +37,28 @@
       total: Math.floor((8 * 8 * 0.75) / 2) * 2,
       types: ALL_KEYS,
       label: '挑战',
+      trayCap: 5,
+      generator: 'rotationRich',
+      ice: true,
+      iceCount: 6,
+    },
+    challenger: {
+      key: 'challenger',
+      n: 8,
+      m: CHALLENGER.initialTypeCount,
+      total: Math.floor((8 * 8 * 0.5) / 2) * 2,
+      types: ALL_KEYS.slice(0, CHALLENGER.initialTypeCount),
+      dropTypes: ALL_KEYS,
+      initialTypeCount: CHALLENGER.initialTypeCount,
+      label: '挑战者',
+      trayCap: CHALLENGER.trayCap,
+      generator: 'rotationRich',
+      ice: true,
+      iceCount: CHALLENGER.iceCount,
+      rotationLimit: CHALLENGER.rotationLimit,
+      roundMs: CHALLENGER.roundMs,
+      dropEveryMs: CHALLENGER.dropEveryMs,
+      dropSize: CHALLENGER.dropSize,
     },
   };
   const T = {
@@ -35,6 +71,7 @@
     resultDelay: 160,
   };
   const PREFS_KEY = 'jelly-hop-prefs-v1';
+  const SCORES_KEY = 'jelly-hop-challenger-scores-v1';
 
   let prefs = { sound: true };
   try {
@@ -52,11 +89,18 @@
   const el = (id) => document.getElementById(id);
   const app = el('app');
   const menuScreen = el('menuScreen');
+  const challengerScreen = el('challengerScreen');
   const gameScreen = el('gameScreen');
   const gameMain = $('.game-main', gameScreen);
   const topbar = $('.topbar', gameScreen);
   const coach = el('coach');
   const coachText = el('coachText');
+  const challengeHud = el('challengeHud');
+  const hudTime = el('hudTime');
+  const hudScore = el('hudScore');
+  const hudSpins = el('hudSpins');
+  const hudDropIn = el('hudDropIn');
+  const hudDropFill = el('hudDropFill');
   const boardZone = el('boardZone');
   const boardRotor = el('boardRotor');
   const boardShell = el('boardShell');
@@ -80,6 +124,7 @@
   const resultMsg = el('resultMsg');
   const statMoves = el('statMoves');
   const statPairs = el('statPairs');
+  const statScore = el('statScore');
   const resultAgain = el('resultAgain');
   const resultHome = el('resultHome');
   const toast = el('toast');
@@ -90,6 +135,11 @@
   const restartBtn = el('restartBtn');
   const openRulesBtn = el('openRules');
   const heroBoardGrid = el('heroBoardGrid');
+  const challengerBack = el('challengerBack');
+  const challengerStart = el('challengerStart');
+  const challengerBest = el('challengerBest');
+  const challengerRanking = el('challengerRanking');
+  const challengerRankEmpty = el('challengerRankEmpty');
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const motionOK = () => !motionQuery.matches;
@@ -127,10 +177,23 @@
     return list;
   }
 
-  function reverseClick(cols, tray, c, x, n) {
+  // Level configs used by the generator need one concrete type list. For the
+  // challenger mode the 32-tile half board cannot hold all 18 types in pairs,
+  // so every seed draws 16 of the 18 icons while drops still use the full pool.
+  function resolveLevelConfig(mode, seed) {
+    const base = LEVELS[mode] || LEVELS.tutorial;
+    if (!base.initialTypeCount || !base.dropTypes || base.initialTypeCount >= base.dropTypes.length) return base;
+    const rng = makeRng((seed ^ 0x51A7E123) >>> 0);
+    const pool = base.dropTypes.slice();
+    shuffleInPlace(pool, rng);
+    const types = pool.slice(0, base.initialTypeCount);
+    return { ...base, types, m: types.length };
+  }
+
+  function reverseClick(cols, tray, c, x, n, maxTray = 4) {
     if (cols[c].length >= n) return null;
     const nt = tray.includes(x) ? tray.filter((v) => v !== x) : [...tray, x];
-    if (nt.length > 4) return null;
+    if (nt.length > maxTray) return null;
     const nc = cols.map((s, i) => (i === c ? [x, ...s] : s));
     return { cols: nc, tray: nt };
   }
@@ -206,7 +269,7 @@
   // Reverse-play construction: start from an empty board and un-pick tiles /
   // un-rotate the board until it holds `target` tiles with an empty tray.
   // Reversing this path is a guaranteed solution for the generated board.
-  function generateSolvable(n, m, target, rng, log = null) {
+  function generateSolvable(n, m, target, rng, log = null, maxTray = 4) {
     let cols = Array.from({ length: n }, () => []);
     let tray = [];
     let occ = 0;
@@ -223,7 +286,7 @@
         for (let c = 0; c < n; c++) if (hs[c] < n) cs.push(c);
         if (!cs.length) return null;
         const c = cs[Math.floor(rng() * cs.length)];
-        const r = reverseClick(cols, tray, c, x, n);
+        const r = reverseClick(cols, tray, c, x, n, maxTray);
         if (!r) continue;
         cols = r.cols; tray = r.tray; occ++;
         if (log) log.push({ kind: 'click', col: c, type: x });
@@ -261,7 +324,7 @@
         pick -= weights[i];
         if (pick <= 0) { c = cs[i]; break; }
       }
-      const r = reverseClick(cols, tray, c, x, n);
+      const r = reverseClick(cols, tray, c, x, n, maxTray);
       if (!r) continue;
       cols = r.cols; tray = r.tray; occ++;
       if (log) log.push({ kind: 'click', col: c, type: x });
@@ -299,7 +362,7 @@
   // at full occupancy. The last `rotations` inverse steps become the first
   // forward rotations of the solution — ten guaranteed 90° turns before the
   // first pick. That gives the ice system plenty of real movement to use.
-  function generateRotationRich(n, m, target, rng, log = null, rotations = 10) {
+  function generateRotationRich(n, m, target, rng, log = null, rotations = 10, maxTray = 4) {
     if (target < 2 * m || (target - 2 * m) % 2 !== 0) return null;
     const extraPairs = (target - 2 * m) / 2;
     if (extraPairs > m) return null;
@@ -310,13 +373,13 @@
     shuffleInPlace(bonusTypes, rng);
     const pairTypes = [...allTypes, ...bonusTypes.slice(0, extraPairs)];
     shuffleInPlace(pairTypes, rng);
-    // Open 2–4 different types (tray size peaks at 4), then close them in a
-    // shuffled order. This keeps the candidate tray legal on every reverse
-    // step while avoiding same-type neighbours in the generated board.
+    // Open 2–4 different types (capped by the run's one-spare-slot tray
+    // limit), then close them in a shuffled order. This keeps the candidate
+    // tray legal on every reverse step while avoiding same-type neighbours.
     const chunks = [];
     while (pairTypes.length) {
       const remain = pairTypes.length;
-      const sizes = [2, 3, 4].filter((k) => k <= remain && remain - k !== 1);
+      const sizes = [2, 3, 4].filter((k) => k <= maxTray && k <= remain && remain - k !== 1);
       const k = sizes.length ? sizes[Math.floor(rng() * sizes.length)] : remain;
       chunks.push(pairTypes.splice(0, k));
     }
@@ -354,7 +417,7 @@
       for (const c of allowed) if (hs[c] < minH) minH = hs[c];
       const pool = allowed.filter((c) => hs[c] === minH);
       const c = pool[Math.floor(rng() * pool.length)];
-      const r = reverseClick(cols, tray, c, x, n);
+      const r = reverseClick(cols, tray, c, x, n, maxTray);
       if (!r) return null;
       cols = r.cols; tray = r.tray; occ++;
       if (log) log.push({ kind: 'click', col: c, type: x });
@@ -379,18 +442,21 @@
     for (let attempt = 0; attempt < 40; attempt++) {
       const rng = makeRng((seed + Math.imul(attempt, 0x9E3779B1)) >>> 0);
       const attemptLog = log ? [] : null;
-      const cols = cfg.key === 'challenge'
-        ? generateRotationRich(cfg.n, cfg.m, cfg.total, rng, attemptLog, 10)
-        : generateSolvable(cfg.n, cfg.m, cfg.total, rng, attemptLog);
+      // One tray slot is always left free to receive the next tile. With a
+      // 4-slot challenger tray the verified path must therefore peak at 3.
+      const maxTray = Math.max(1, (cfg.trayCap || 5) - 1);
+      const cols = cfg.generator === 'rotationRich'
+        ? generateRotationRich(cfg.n, cfg.m, cfg.total, rng, attemptLog, 10, maxTray)
+        : generateSolvable(cfg.n, cfg.m, cfg.total, rng, attemptLog, maxTray);
       if (cols) {
         const seen = new Set();
         for (const stack of cols) for (const type of stack) seen.add(type);
         if (seen.size !== cfg.m) continue;
-        if (cfg.key === 'challenge') {
+        if (cfg.ice) {
           const qual = countRotationQualifications(cols, cfg.n, attemptLog, cfg.types);
           let eligible = 0;
           for (const count of qual.values()) if (count >= 1) eligible++;
-          if (eligible < Math.round(cfg.n * cfg.n * 0.1)) continue;
+          if (eligible < (cfg.iceCount || iceTargetCount(cfg.n))) continue;
         }
         if (log && attemptLog) log.push(...attemptLog);
         return cols;
@@ -419,7 +485,7 @@
     return out;
   }
 
-  function verifyLog(cols, n, log) {
+  function verifyLog(cols, n, log, trayLimit = 5) {
     let cur = cols.map((s) => s.slice());
     let tray = [];
     let clicks = 0;
@@ -434,7 +500,7 @@
         const idx = tray.indexOf(op.type);
         if (idx >= 0) tray.splice(idx, 1);
         else tray.push(op.type);
-        if (tray.length >= 5) return { ok: false, reason: 'tray full', step: i };
+        if (tray.length >= trayLimit) return { ok: false, reason: 'tray full', step: i };
         clicks++;
       }
     }
@@ -763,6 +829,10 @@
         tone(1975.53, 0.075, 'triangle', 0.028, 0);
         tone(2637.02, 0.09, 'sine', 0.018, 0.05);
         tone(1567.98, 0.18, 'sine', 0.02, 0.085);
+      } else if (name === 'drop') {
+        tone(196, 0.13, 'sine', 0.045, 0, 130);
+        tone(392, 0.09, 'triangle', 0.025, 0.055, 330);
+        tone(784, 0.07, 'sine', 0.015, 0.11, 990);
       }
     }
     function startClickBuffer(volume, rate, when = 0) {
@@ -826,10 +896,15 @@
     mode: 'tutorial', cfg: LEVELS.tutorial, n: 6, typeKeys: LEVELS.tutorial.types.slice(),
     board: [], tray: [], boardCount: 0, total: 0, active: false, locked: true,
     seed: 0, token: 0, moves: 0, pairs: 0, rotations: 0, result: null, iceTotal: 0, iceRemaining: 0,
+    score: 0, finalScore: 0, endReason: null, dropWaves: 0, dropRng: null,
+    roundStartedAt: 0, roundEndsAt: 0, nextDropAt: 0, clockPausedAt: 0,
+    lastScorePlace: null, lastScoreRecorded: false, lastScoreBest: false,
+    nextTileId: 1,
   };
   let cellEls = [];
   let tileEls = new Map();
   let traySlots = [];
+  let challengeRaf = 0;
   let denyTimer = 0;
   let deniedCell = null;
   let toastTimer = 0;
@@ -941,7 +1016,16 @@
       if (key) cell.append(makeMiniJelly(key));
       heroBoardGrid.append(cell);
     });
-    for (let i = 0; i < 5; i++) {
+    ensureTraySlots(5);
+    initBubbles();
+  }
+
+  function ensureTraySlots(count) {
+    if (traySlots.length === count) return;
+    trayRow.replaceChildren();
+    traySlots = [];
+    trayRow.dataset.capacity = String(count);
+    for (let i = 0; i < count; i++) {
       const slot = document.createElement('div');
       slot.className = 'tray-slot';
       slot.dataset.index = String(i);
@@ -954,7 +1038,6 @@
       trayRow.append(slot);
       traySlots.push(slot);
     }
-    initBubbles();
   }
 
   function buildBoardGrid(n) {
@@ -1036,12 +1119,204 @@
     remainCount.textContent = String(state.boardCount);
   }
 
+  function trayCapacity() {
+    return state.cfg.trayCap || 5;
+  }
+
+  function rotationsLeft() {
+    const limit = state.cfg.rotationLimit;
+    return Number.isFinite(limit) ? Math.max(0, limit - state.rotations) : Infinity;
+  }
+
+  function isChallenger() {
+    return state.mode === 'challenger' && Boolean(state.cfg.roundMs);
+  }
+
+  function formatTenths(ms) {
+    return (Math.ceil(Math.max(0, ms) / 100) / 10).toFixed(1);
+  }
+
+  function challengeTimeLeft(now = performance.now()) {
+    if (!isChallenger()) return 0;
+    if (!state.roundStartedAt) return state.cfg.roundMs;
+    return Math.max(0, state.roundEndsAt - (state.clockPausedAt || now));
+  }
+
+  function challengeDropLeft(now = performance.now()) {
+    if (!isChallenger()) return 0;
+    if (!state.roundStartedAt) return state.cfg.dropEveryMs;
+    return Math.max(0, state.nextDropAt - (state.clockPausedAt || now));
+  }
+
+  function updateChallengeHud(now = performance.now()) {
+    if (!isChallenger()) return;
+    const timeLeft = challengeTimeLeft(now);
+    const dropLeft = challengeDropLeft(now);
+    hudTime.textContent = formatTenths(timeLeft);
+    hudScore.textContent = String(state.score);
+    const left = rotationsLeft();
+    hudSpins.textContent = Number.isFinite(left) ? String(left) : '∞';
+    hudDropIn.textContent = `${formatTenths(dropLeft)}s`;
+    const fraction = Math.max(0, Math.min(1, 1 - dropLeft / state.cfg.dropEveryMs));
+    hudDropFill.style.width = `${(fraction * 100).toFixed(1)}%`;
+    challengeHud.classList.toggle('is-urgent', Boolean(state.roundStartedAt) && timeLeft <= 10000 && state.active);
+    challengeHud.classList.toggle('is-drop-soon', Boolean(state.roundStartedAt) && dropLeft <= 1000 && state.active);
+    challengeHud.dataset.dropSoon = String(Boolean(state.roundStartedAt) && dropLeft <= 1000 && state.active);
+  }
+
+  function stopChallengerClock() {
+    if (challengeRaf) cancelAnimationFrame(challengeRaf);
+    challengeRaf = 0;
+  }
+
+  function startChallengerClock(token) {
+    stopChallengerClock();
+    if (token !== state.token || !state.active || !isChallenger()) return;
+    const now = performance.now();
+    state.roundStartedAt = now;
+    state.roundEndsAt = now + state.cfg.roundMs;
+    state.nextDropAt = now + state.cfg.dropEveryMs;
+    state.clockPausedAt = 0;
+    updateChallengeHud(now);
+    challengeRaf = requestAnimationFrame(challengerFrame);
+  }
+
+  function challengerFrame() {
+    challengeRaf = 0;
+    if (!state.active || !isChallenger() || state.clockPausedAt) return;
+    const now = performance.now();
+    updateChallengeHud(now);
+    if (!state.locked) {
+      if (state.roundStartedAt && now >= state.roundEndsAt) {
+        finishChallenger('timeup');
+        return;
+      }
+      if (state.roundStartedAt && now >= state.nextDropAt) {
+        dropChallengerWave();
+      }
+    }
+    if (state.active && isChallenger() && !state.clockPausedAt) {
+      challengeRaf = requestAnimationFrame(challengerFrame);
+    }
+  }
+
+  function pauseChallengerClock() {
+    if (!state.active || !isChallenger() || !state.roundStartedAt || state.clockPausedAt) return;
+    state.clockPausedAt = performance.now();
+  }
+
+  function resumeChallengerClock() {
+    if (!state.active || !isChallenger() || !state.roundStartedAt || !state.clockPausedAt) return;
+    const now = performance.now();
+    const delta = now - state.clockPausedAt;
+    state.roundEndsAt += delta;
+    state.nextDropAt += delta;
+    state.roundStartedAt += delta;
+    state.clockPausedAt = 0;
+    updateChallengeHud(now);
+    if (!challengeRaf) challengeRaf = requestAnimationFrame(challengerFrame);
+  }
+
+  function sortChallengerScores(list) {
+    return list.sort((a, b) => b.score - a.score || a.at - b.at);
+  }
+
+  function sanitizeChallengerScore(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const score = Math.round(Number(raw.score));
+    const at = Number(raw.at);
+    if (!Number.isFinite(score) || score <= 0 || score > CHALLENGER.topScore) return null;
+    if (!Number.isFinite(at) || at <= 0) return null;
+    const reasons = ['clear', 'timeup', 'full', 'tray'];
+    return {
+      score,
+      at: Math.round(at),
+      reason: reasons.includes(raw.reason) ? raw.reason : 'timeup',
+      pairs: Math.max(0, Math.round(Number(raw.pairs) || 0)),
+      moves: Math.max(0, Math.round(Number(raw.moves) || 0)),
+    };
+  }
+
+  function readChallengerScores() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SCORES_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return sortChallengerScores(raw.map(sanitizeChallengerScore).filter(Boolean)).slice(0, CHALLENGER.maxScores);
+    } catch {
+      return [];
+    }
+  }
+
+  function recordChallengerScore(reason) {
+    const score = state.finalScore;
+    if (!Number.isFinite(score) || score <= 0) return { recorded: false, place: null, isBest: false };
+    const previous = readChallengerScores();
+    const previousBest = previous.length ? previous[0].score : 0;
+    const entry = { score, at: Date.now(), reason, pairs: state.pairs, moves: state.moves };
+    const sorted = sortChallengerScores([...previous, entry]);
+    const place = sorted.indexOf(entry) + 1;
+    const kept = sorted.slice(0, CHALLENGER.maxScores);
+    try { localStorage.setItem(SCORES_KEY, JSON.stringify(kept)); } catch { /* optional */ }
+    return { recorded: place <= CHALLENGER.maxScores, place, isBest: score > previousBest };
+  }
+
+  function challengerScoreReason(reason) {
+    if (reason === 'clear') return '完美清盘';
+    if (reason === 'timeup') return '60 秒完赛';
+    if (reason === 'full') return '棋盘堵满';
+    return '候选格满';
+  }
+
+  function formatChallengerScoreTime(at) {
+    const d = new Date(at);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function renderChallengerRanking() {
+    const entries = readChallengerScores();
+    challengerBest.textContent = entries.length ? String(entries[0].score) : '—';
+    challengerRanking.replaceChildren();
+    challengerRankEmpty.hidden = entries.length > 0;
+    entries.forEach((entry, index) => {
+      const row = document.createElement('li');
+      row.className = 'score-row';
+      if (entry.reason === 'clear') row.classList.add('is-clear');
+      row.setAttribute('aria-label', `第${index + 1}名，${entry.score}分，${challengerScoreReason(entry.reason)}，${formatChallengerScoreTime(entry.at)}`);
+      const rank = document.createElement('span');
+      rank.className = 'score-rank';
+      rank.textContent = String(index + 1);
+      const points = document.createElement('span');
+      points.className = 'score-points';
+      const value = document.createElement('b');
+      value.textContent = String(entry.score);
+      const unit = document.createElement('small');
+      unit.textContent = '分';
+      points.append(value, unit);
+      const detail = document.createElement('span');
+      detail.className = 'score-detail';
+      const reason = document.createElement('em');
+      reason.textContent = challengerScoreReason(entry.reason);
+      const when = document.createElement('time');
+      when.dateTime = new Date(entry.at).toISOString();
+      when.textContent = formatChallengerScoreTime(entry.at);
+      detail.append(reason, when);
+      row.append(rank, points, detail);
+      challengerRanking.append(row);
+    });
+  }
+
   function syncLock() {
     const locked = state.locked || !state.active;
+    const noSpins = isChallenger() && rotationsLeft() <= 0;
     boardGrid.classList.toggle('is-locked', locked);
     gameScreen.classList.toggle('is-locked', locked);
+    gameScreen.classList.toggle('is-no-spins', noSpins);
     boardGrid.setAttribute('aria-busy', String(locked));
-    rotBtns.forEach((btn) => { btn.disabled = locked; });
+    rotBtns.forEach((btn) => {
+      btn.disabled = locked || noSpins;
+      btn.setAttribute('aria-disabled', String(locked || noSpins));
+    });
     $$('.tile.can-pick', boardGrid).forEach((node) => node.setAttribute('aria-disabled', String(locked)));
   }
 
@@ -1178,19 +1453,21 @@
     const h = gameScreen.clientHeight;
     const w = gameScreen.clientWidth;
     const coachVisible = getComputedStyle(coach).display !== 'none';
+    const hudVisible = isChallenger() && getComputedStyle(challengeHud).display !== 'none';
     const topH = topbar.offsetHeight;
     const coachH = coachVisible ? coach.offsetHeight : 0;
+    const hudH = hudVisible ? challengeHud.offsetHeight : 0;
     const trayH = trayPanel.offsetHeight;
     const controlsH = controls.offsetHeight;
     const ms = getComputedStyle(gameMain);
     const padTop = Number.parseFloat(ms.paddingTop) || 0;
     const padBottom = Number.parseFloat(ms.paddingBottom) || 0;
     const gap = Number.parseFloat(ms.gap) || 6;
-    const items = coachVisible ? 4 : 3;
+    const items = 3 + (coachVisible ? 1 : 0) + (hudVisible ? 1 : 0);
     const gapTotal = gap * (items - 1);
     const hangH = Number.parseFloat(getComputedStyle(boardZone).paddingTop) || 18;
     const extra = 8;
-    const avail = h - topH - padTop - padBottom - coachH - trayH - controlsH - gapTotal - hangH - extra;
+    const avail = h - topH - padTop - padBottom - coachH - hudH - trayH - controlsH - gapTotal - hangH - extra;
     const widthCap = w - (state.mode === 'tutorial' ? 28 : 16);
     const maxCap = state.mode === 'tutorial' ? 360 : 480;
     const next = Math.max(152, Math.floor(Math.min(avail, widthCap, maxCap)));
@@ -1465,8 +1742,7 @@
     return Math.round(n * n * 0.1);
   }
 
-  function assignIceBlocks(board, n, seed, qualifications) {
-    const total = iceTargetCount(n);
+  function assignIceBlocks(board, n, seed, qualifications, total = iceTargetCount(n)) {
     const candidates = [];
     for (const row of board) {
       for (const tile of row) {
@@ -1530,6 +1806,8 @@
     if (!state.active) return;
     const token = state.token;
     const win = kind === 'win';
+    const challenger = state.mode === 'challenger';
+    const reason = state.endReason;
     state.active = false;
     state.locked = true;
     state.result = kind;
@@ -1537,17 +1815,53 @@
     clearReachHint();
     hideToast();
     resultOverlay.dataset.kind = kind;
-    emblemMain.textContent = win ? '✦' : '5/5';
-    resultKicker.textContent = win ? 'JELLY CLEAR!' : 'POCKET FULL';
-    resultTitle.textContent = win ? '清空啦！' : '格子满出来啦';
-    resultMsg.textContent = win
-      ? '整面果冻墙都被你收好啦，清得真干净！'
-      : (state.boardCount === 0
-        ? '棋盘已经空啦，但候选格里还剩着果冻。再随机来一把吧。'
-        : '候选格已经装满 5 颗不同的果冻。先清掉能配对的，或者重新洗一把～');
+    resultOverlay.dataset.mode = challenger ? 'challenger' : 'classic';
+    emblemMain.classList.remove('is-top-score');
+    if (challenger) {
+      const finalScore = Number(state.finalScore) || 0;
+      const extra = state.lastScoreBest
+        ? ' 刷新本机最高分！'
+        : (state.lastScoreRecorded && state.lastScorePlace ? ` 本机排行榜第 ${state.lastScorePlace} 名。` : '');
+      if (reason === 'clear') {
+        emblemMain.textContent = String(CHALLENGER.topScore);
+        emblemMain.classList.add('is-top-score');
+        resultKicker.textContent = 'PERFECT CLEAR!';
+        resultTitle.textContent = '完美清盘！';
+        resultMsg.textContent = `在下一波空投前清空棋盘，直接拿下 ${CHALLENGER.topScore} 分顶分！${extra}`;
+      } else if (reason === 'timeup') {
+        emblemMain.textContent = '60s';
+        resultKicker.textContent = 'TIME UP!';
+        resultTitle.textContent = '60 秒到！';
+        resultMsg.textContent = `坚持满 60 秒，本局得到 ${finalScore} 分。${extra}`;
+      } else if (reason === 'full') {
+        emblemMain.textContent = 'FULL';
+        resultKicker.textContent = 'BOARD FULL!';
+        resultTitle.textContent = '棋盘铺满啦';
+        resultMsg.textContent = `空投把棋盘塞满了，本局得到 ${finalScore} 分。${extra}`;
+      } else {
+        emblemMain.textContent = `${trayCapacity()}/${trayCapacity()}`;
+        resultKicker.textContent = 'POCKET FULL';
+        resultTitle.textContent = '格子满出来啦';
+        resultMsg.textContent = `候选格已经装满 ${trayCapacity()} 颗不同的果冻，本局得到 ${finalScore} 分。${extra}`;
+      }
+      statScore.textContent = String(finalScore);
+      resultAgain.textContent = '再挑战一次';
+      resultHome.textContent = '返回挑战者页';
+    } else {
+      emblemMain.textContent = win ? '✦' : '5/5';
+      resultKicker.textContent = win ? 'JELLY CLEAR!' : 'POCKET FULL';
+      resultTitle.textContent = win ? '清空啦！' : '格子满出来啦';
+      resultMsg.textContent = win
+        ? '整面果冻墙都被你收好啦，清得真干净！'
+        : (state.boardCount === 0
+          ? '棋盘已经空啦，但候选格里还剩着果冻。再随机来一把吧。'
+          : '候选格已经装满 5 颗不同的果冻。先清掉能配对的，或者重新洗一把～');
+      statScore.textContent = '0';
+      resultAgain.textContent = win ? '再随机来一把' : '重新来一把';
+      resultHome.textContent = '换个难度';
+    }
     statMoves.textContent = String(state.moves);
     statPairs.textContent = String(state.pairs);
-    resultAgain.textContent = win ? '再随机来一把' : '重新来一把';
     $$('.tile.can-pick', boardGrid).forEach((node) => {
       node.classList.remove('can-pick');
       node.removeAttribute('tabindex');
@@ -1558,7 +1872,7 @@
       delete node.dataset.col;
     });
     syncLock();
-    Sound.fx(win ? 'win' : 'lose');
+    Sound.fx(challenger && reason === 'timeup' ? 'win' : (win ? 'win' : 'lose'));
     resultOverlay.hidden = false;
     requestAnimationFrame(() => resultOverlay.classList.add('is-visible'));
     if (win) setTimeout(() => { if (state.token === token) spawnConfetti(54); }, 150);
@@ -1571,20 +1885,36 @@
      Starting, leaving, rotating, picking
      ------------------------------------------------------------------------ */
   function startGame(mode, options = {}) {
-    const cfg = LEVELS[mode] || LEVELS.tutorial;
+    const baseCfg = LEVELS[mode] || LEVELS.tutorial;
+    const seed = (options.seed ?? randomSeed()) >>> 0;
+    const cfg = resolveLevelConfig(baseCfg.key, seed);
+    stopChallengerClock();
     state.token++;
     const token = state.token;
     state.active = true;
     state.locked = true;
     state.result = null;
+    state.endReason = null;
     state.mode = cfg.key;
     state.cfg = cfg;
     state.n = cfg.n;
     state.typeKeys = cfg.types.slice();
+    state.dropTypes = (cfg.dropTypes || cfg.types).slice();
     state.moves = 0;
     state.pairs = 0;
     state.rotations = 0;
-    state.seed = (options.seed ?? randomSeed()) >>> 0;
+    state.score = 0;
+    state.finalScore = 0;
+    state.dropWaves = 0;
+    state.dropRng = makeRng((seed ^ 0xD20F5A11) >>> 0);
+    state.roundStartedAt = 0;
+    state.roundEndsAt = 0;
+    state.nextDropAt = 0;
+    state.clockPausedAt = 0;
+    state.lastScorePlace = null;
+    state.lastScoreRecorded = false;
+    state.lastScoreBest = false;
+    state.seed = seed;
     state.tray = [];
     Sound.startBgm();
     Sound.playClick(0.74, 1.02);
@@ -1599,28 +1929,36 @@
     boardShell.getAnimations().forEach((animation) => animation.cancel());
     fxLayer.replaceChildren();
     menuScreen.hidden = true;
+    challengerScreen.hidden = true;
     gameScreen.hidden = false;
     gameScreen.dataset.mode = cfg.key;
+    ensureTraySlots(cfg.trayCap || 5);
     levelName.textContent = cfg.label;
     levelMeta.textContent = `${cfg.n}×${cfg.n}`;
+    trayPanel.setAttribute('aria-label', `候选格，共${cfg.trayCap || 5}格`);
+    homeBtn.setAttribute('aria-label', cfg.key === 'challenger' ? '返回挑战者页' : '返回选择关卡');
+    homeBtn.title = cfg.key === 'challenger' ? '返回挑战者页' : '返回选择关卡';
     coachText.textContent = '点一下最下面一排的果冻，把它摘下来。';
     boardGrid.classList.remove('is-locked');
-    const buildLog = cfg.key === 'challenge' ? [] : null;
+    const buildLog = cfg.ice ? [] : null;
     const cols = generateCols(cfg, state.seed, buildLog);
     if (!cols) {
       // The reverse generator succeeds for every normal seed; this keeps the
       // game usable even if an exotic PRNG fails unexpectedly.
       console.error('Jelly Hop: board generation failed', state.seed);
+      state.active = false;
+      goHome();
       return;
     }
     state.board = boardFromCols(cols, state.typeKeys);
     state.boardCount = countTiles(state.board);
     state.total = state.boardCount;
+    state.nextTileId = state.total + 1;
     state.iceTotal = 0;
     state.iceRemaining = 0;
-    if (cfg.key === 'challenge') {
+    if (cfg.ice) {
       const qualifications = countRotationQualifications(cols, cfg.n, buildLog, cfg.types);
-      const assigned = assignIceBlocks(state.board, cfg.n, state.seed, qualifications);
+      const assigned = assignIceBlocks(state.board, cfg.n, state.seed, qualifications, cfg.iceCount);
       if (!assigned) console.error('Jelly Hop: ice assignment failed', state.seed);
       for (const row of state.board) {
         for (const tile of row) {
@@ -1635,6 +1973,7 @@
     renderBoard();
     renderTray();
     updateRemaining();
+    updateChallengeHud();
     syncLock();
     lastBoardSize = 0;
     fitBoard();
@@ -1646,6 +1985,7 @@
       state.locked = false;
       syncLock();
       updateCoach();
+      if (isChallenger()) startChallengerClock(token);
     }, introWait);
   }
 
@@ -1675,10 +2015,14 @@
     return maxDelay + 410;
   }
 
-  function goHome() {
+  function teardownGame() {
+    stopChallengerClock();
     state.token++;
     state.active = false;
     state.locked = true;
+    state.roundStartedAt = 0;
+    state.roundEndsAt = 0;
+    state.clockPausedAt = 0;
     clearCoachHints();
     clearReachHint();
     hideToast();
@@ -1689,15 +2033,35 @@
     boardRotor.style.transform = '';
     fxLayer.replaceChildren();
     gameScreen.hidden = true;
+    lastBoardSize = 0;
+  }
+
+  function goHome() {
+    teardownGame();
+    challengerScreen.hidden = true;
     menuScreen.hidden = false;
     menuScreen.scrollTop = 0;
-    lastBoardSize = 0;
+    Sound.fx('ui');
+  }
+
+  function goChallengerScreen() {
+    teardownGame();
+    menuScreen.hidden = true;
+    gameScreen.hidden = true;
+    challengerScreen.hidden = false;
+    renderChallengerRanking();
+    challengerScreen.scrollTop = 0;
     Sound.fx('ui');
   }
 
   async function rotateBoard(dir) {
     if (!state.active || state.locked) return;
     if (state.boardCount === 0) return;
+    if (isChallenger() && rotationsLeft() <= 0) {
+      showToast('旋转次数用尽啦 · 只能靠摘取继续');
+      Sound.fx('deny');
+      return;
+    }
     const token = state.token;
     state.locked = true;
     clearCoachHints();
@@ -1720,8 +2084,9 @@
     boardRotor.classList.remove('is-spinning', 'is-cw', 'is-ccw');
     state.board = rotateBoardWithGravity(state.board, state.n, dir);
     state.rotations++;
+    updateChallengeHud();
     const iceEvents = [];
-    if (state.mode === 'challenge') {
+    if (state.cfg.ice) {
       const afterPositions = tilePositions(state.board);
       for (const [id, now] of afterPositions) {
         const tile = now.tile;
@@ -1763,6 +2128,125 @@
     state.locked = false;
     syncLock();
     updateCoach();
+    updateChallengeHud();
+  }
+
+  function pickRandomDropColumns(count, rng) {
+    const heights = [];
+    for (let c = 0; c < state.n; c++) {
+      let h = 0;
+      for (let r = 0; r < state.n; r++) if (state.board[r][c]) h++;
+      heights.push(h);
+    }
+    const sim = heights.slice();
+    const cols = [];
+    for (let i = 0; i < count; i++) {
+      const available = [];
+      for (let c = 0; c < state.n; c++) if (sim[c] < state.n) available.push(c);
+      if (!available.length) break;
+      // Every column that still has room is an equally likely landing spot.
+      // This deliberately abandons the old "shortest column" bias.
+      const c = available[Math.floor(rng() * available.length)];
+      cols.push(c);
+      sim[c]++;
+    }
+    return cols;
+  }
+
+  async function dropChallengerWave() {
+    if (!state.active || state.locked || !isChallenger() || !state.roundStartedAt) return;
+    const token = state.token;
+    state.locked = true;
+    clearCoachHints();
+    clearReachHint();
+    syncLock();
+    state.nextDropAt += state.cfg.dropEveryMs;
+    const free = state.n * state.n - state.boardCount;
+    if (free <= 0) {
+      finishChallenger('full');
+      return;
+    }
+    const rng = state.dropRng || Math.random;
+    const count = Math.min(state.cfg.dropSize, free);
+    const cols = pickRandomDropColumns(count, rng);
+    if (!cols.length) {
+      finishChallenger('full');
+      return;
+    }
+    const oldRects = getTileRects();
+    const added = [];
+    for (const c of cols) {
+      let row = state.n - 1;
+      while (row >= 0 && state.board[row][c]) row--;
+      if (row < 0) continue;
+      // Each incoming jelly independently rolls its own type from the full
+      // 18-icon pool. They are no longer forced to be an identical pair.
+      const type = state.dropTypes[Math.floor(rng() * state.dropTypes.length)];
+      const tile = { id: state.nextTileId++, type, iceLeft: 0 };
+      state.board[row][c] = tile;
+      state.boardCount++;
+      added.push(tile);
+    }
+    state.dropWaves++;
+    renderBoard();
+    animateFromRects(oldRects, T.drop);
+    if (motionOK()) {
+      added.forEach((tile, index) => {
+        const node = tileEls.get(tile.id);
+        if (!node) return;
+        node.animate([
+          { transform: 'translateY(-150%) scale(.72) rotate(-8deg)', opacity: 0 },
+          { transform: 'translateY(3%) scale(1.07) rotate(2deg)', opacity: 1, offset: .82 },
+          { transform: 'translateY(0) scale(1) rotate(0deg)', opacity: 1 },
+        ], {
+          duration: T.fly + 120,
+          delay: index * 55,
+          easing: 'cubic-bezier(.2, .82, .3, 1.05)',
+          fill: 'backwards',
+        });
+      });
+    }
+    updateRemaining();
+    updateChallengeHud();
+    Sound.fx('drop');
+    const labelCounts = new Map();
+    for (const tile of added) {
+      const label = ICONS[tile.type].label;
+      labelCounts.set(label, (labelCounts.get(label) || 0) + 1);
+    }
+    const summary = Array.from(labelCounts, ([label, n]) => n > 1 ? `${label} ×${n}` : label).join('、');
+    showToast(`寒潮空投 · ${summary}`);
+    srStatus.textContent = '';
+    void srStatus.offsetWidth;
+    srStatus.textContent = `寒潮空投！${summary}，${added.length} 颗落到棋盘顶部。`;
+    syncLock();
+    await wait(dur(T.drop) + (motionOK() ? 35 : 2));
+    if (token !== state.token) return;
+    if (state.boardCount >= state.n * state.n) {
+      finishChallenger('full');
+      return;
+    }
+    state.locked = false;
+    syncLock();
+    updateCoach();
+    updateChallengeHud();
+  }
+
+  function finishChallenger(reason) {
+    if (!state.active || !isChallenger()) return;
+    stopChallengerClock();
+    state.clockPausedAt = 0;
+    state.locked = true;
+    if (reason === 'clear') state.score = CHALLENGER.topScore;
+    state.finalScore = state.score;
+    state.endReason = reason;
+    const result = recordChallengerScore(reason);
+    state.lastScoreRecorded = result.recorded;
+    state.lastScorePlace = result.place;
+    state.lastScoreBest = result.isBest;
+    updateChallengeHud();
+    syncLock();
+    showResult(reason === 'clear' ? 'win' : (reason === 'timeup' ? 'score' : 'lose'));
   }
 
   async function pickTile(col) {
@@ -1866,9 +2350,10 @@
       const bx = burst.left + burst.width / 2;
       const by = burst.top + burst.height / 2;
       spawnBurst(bx, by, tile.type, 12);
-      showFloatNote(bx, by - 18, '配对 +1');
+      showFloatNote(bx, by - 18, isChallenger() ? `配对 +${CHALLENGER.pairScore}` : '配对 +1');
       state.tray = preTray.filter((_, i) => i !== matchIndex && i !== preTray.length - 1);
       state.pairs++;
+      if (isChallenger()) state.score += CHALLENGER.pairScore;
       renderTray();
       updateRemaining();
       if (state.mode === 'challenge') showToast('配对成功 · 收好两颗果冻');
@@ -1878,7 +2363,34 @@
     }
     updateCoach();
 
-    const lost = state.tray.length >= 5 || (state.boardCount === 0 && state.tray.length > 0);
+    if (isChallenger()) {
+      updateChallengeHud();
+      if (state.boardCount === 0 && state.tray.length === 0) {
+        state.locked = true;
+        syncLock();
+        await wait(dur(T.resultDelay));
+        if (token !== state.token) return;
+        finishChallenger('clear');
+        return;
+      }
+      if (state.tray.length >= trayCapacity()) {
+        state.locked = true;
+        syncLock();
+        await wait(dur(T.resultDelay));
+        if (token !== state.token) return;
+        finishChallenger('tray');
+        return;
+      }
+      // A half-empty tray with an empty board is not a loss here: the next
+      // timed drop can still complete the pair, so simply keep playing.
+      state.locked = false;
+      syncLock();
+      updateCoach();
+      updateChallengeHud();
+      return;
+    }
+
+    const lost = state.tray.length >= trayCapacity() || (state.boardCount === 0 && state.tray.length > 0);
     const won = state.boardCount === 0 && state.tray.length === 0;
     if (won || lost) {
       state.locked = true;
@@ -1908,8 +2420,17 @@
     $$('.mode-card', menuScreen).forEach((card) => {
       card.addEventListener('click', () => {
         Sound.startBgm();
-        startGame(card.dataset.mode);
+        if (card.dataset.mode === 'challenger') goChallengerScreen();
+        else startGame(card.dataset.mode);
       });
+    });
+    challengerBack.addEventListener('click', () => {
+      Sound.playClick(0.6, 1.03);
+      goHome();
+    });
+    challengerStart.addEventListener('click', () => {
+      Sound.startBgm();
+      startGame('challenger');
     });
     openRulesBtn.addEventListener('click', openRules);
     rulesClose.addEventListener('click', closeRules);
@@ -1917,7 +2438,8 @@
     rulesOverlay.addEventListener('click', (event) => { if (event.target === rulesOverlay) closeRules(); });
     homeBtn.addEventListener('click', () => {
       Sound.playClick(0.6, 1.03);
-      goHome();
+      if (state.mode === 'challenger') goChallengerScreen();
+      else goHome();
     });
     restartBtn.addEventListener('click', () => {
       if (gameScreen.hidden) return;
@@ -1961,7 +2483,8 @@
     });
     resultHome.addEventListener('click', () => {
       Sound.playClick(0.6, 1.03);
-      goHome();
+      if (state.mode === 'challenger') goChallengerScreen();
+      else goHome();
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !rulesOverlay.hidden) {
@@ -1975,7 +2498,12 @@
       else if (k === 'e' || k === 'd') rotateBoard('cw');
     });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) Sound.resumeIfWanted();
+      if (document.hidden) {
+        pauseChallengerClock();
+      } else {
+        resumeChallengerClock();
+        Sound.resumeIfWanted();
+      }
     });
     window.addEventListener('resize', scheduleFit);
     window.addEventListener('orientationchange', () => setTimeout(scheduleFit, 180));
@@ -1995,7 +2523,9 @@
     state.active = false;
     state.locked = true;
     menuScreen.hidden = false;
+    challengerScreen.hidden = true;
     gameScreen.hidden = true;
+    renderChallengerRanking();
     scheduleBgmBackgroundLoad();
   }
 
@@ -2021,9 +2551,11 @@
 
   window.__JELLY_DEBUG__ = {
     LEVELS,
+    CHALLENGER,
     getState: () => state,
-    generateCols: (mode, seed, log = null) => generateCols(LEVELS[mode], seed >>> 0, log),
-    verifyLog: (cols, n, log) => verifyLog(cols, n, log),
+    generateCols: (mode, seed, log = null) => generateCols(resolveLevelConfig(mode, seed >>> 0), seed >>> 0, log),
+    resolveLevelConfig,
+    verifyLog: (cols, n, log, trayLimit = 5) => verifyLog(cols, n, log, trayLimit),
     forwardRotateTypes,
     inverseRotate,
     generateRotationRich,
@@ -2036,6 +2568,15 @@
     countRotationQualifications,
     assignIceBlocks,
     iceTargetCount,
+    readChallengerScores,
+    finishChallenger,
+    dropChallengerWave,
+    pauseChallengerClock,
+    resumeChallengerClock,
+    renderBoard,
+    renderTray,
+    updateRemaining,
+    scoreKey: SCORES_KEY,
     sound: () => Sound.snapshot(),
     startWithSeed: (mode, seed) => startGame(mode, { seed }),
   };
