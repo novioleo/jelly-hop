@@ -39,6 +39,9 @@ export async function launchBrowser(options = {}) {
     '--hide-scrollbars',
     '--force-color-profile=srgb',
     '--autoplay-policy=no-user-gesture-required',
+    // QA runs must stay silent: the audio graph still runs (so BGM/SFX state
+    // assertions keep working) but Edge mutes every audio output.
+    '--mute-audio',
     '--allow-file-access-from-files',
     'about:blank',
   ];

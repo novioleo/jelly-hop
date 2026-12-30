@@ -895,6 +895,7 @@
   const state = {
     mode: 'tutorial', cfg: LEVELS.tutorial, n: 6, typeKeys: LEVELS.tutorial.types.slice(),
     board: [], tray: [], boardCount: 0, total: 0, active: false, locked: true,
+    ready: false, queued: 0, timeUpPending: false,
     seed: 0, token: 0, moves: 0, pairs: 0, rotations: 0, result: null, iceTotal: 0, iceRemaining: 0,
     score: 0, finalScore: 0, endReason: null, dropWaves: 0, dropRng: null,
     roundStartedAt: 0, roundEndsAt: 0, nextDropAt: 0, clockPausedAt: 0,
@@ -909,6 +910,13 @@
   let deniedCell = null;
   let toastTimer = 0;
   let lastBoardSize = 0;
+  // Producer → consumer action queue. Pointer/keyboard handlers only append
+  // intents; a single async pump consumes them one at a time so the board is
+  // always updated in order while the player can keep clicking and rotating.
+  const MAX_QUEUED_ACTIONS = 48;
+  let actionQueue = [];
+  let pumpRunning = false;
+  let pumpGeneration = 0;
 
   function createTileEl(tile) {
     const wrap = document.createElement('div');
@@ -1082,7 +1090,7 @@
           node.setAttribute('aria-label', tile.iceLeft > 0
             ? `冰冻的「${ICONS[tile.type].label}」果冻，还需旋转${tile.iceLeft}次碎冰`
             : `拿取第${c + 1}列最下面的「${ICONS[tile.type].label}」果冻`);
-          node.setAttribute('aria-disabled', String(state.locked || !state.active));
+          node.setAttribute('aria-disabled', String(!state.active));
           node.removeAttribute('aria-hidden');
         } else {
           node.classList.remove('can-pick');
@@ -1186,18 +1194,36 @@
     if (!state.active || !isChallenger() || state.clockPausedAt) return;
     const now = performance.now();
     updateChallengeHud(now);
-    if (!state.locked) {
-      if (state.roundStartedAt && now >= state.roundEndsAt) {
-        finishChallenger('timeup');
-        return;
-      }
-      if (state.roundStartedAt && now >= state.nextDropAt) {
-        dropChallengerWave();
+    if (state.roundStartedAt && now >= state.roundEndsAt) {
+      beginChallengerTimeUp();
+      if (!state.active) return;
+    } else if (state.roundStartedAt && !state.timeUpPending) {
+      // Drops are time-based: once due they join the same queue as player
+      // actions, so they land in order after the actions already waiting.
+      let guard = 0;
+      while (state.nextDropAt <= now && guard++ < 8) {
+        state.nextDropAt += state.cfg.dropEveryMs;
+        enqueueAction({ type: 'drop' });
       }
     }
     if (state.active && isChallenger() && !state.clockPausedAt) {
       challengeRaf = requestAnimationFrame(challengerFrame);
     }
+  }
+
+  // Time is up: no further actions are accepted, queued (not yet started)
+  // actions are discarded, and the action currently animating is allowed to
+  // finish so that its result still counts. When the queue is idle we finish now.
+  function beginChallengerTimeUp() {
+    if (!state.active || !isChallenger() || state.timeUpPending) return;
+    state.timeUpPending = true;
+    const pending = actionQueue;
+    actionQueue = [];
+    state.queued = 0;
+    for (const action of pending) {
+      if (typeof action.done === 'function') action.done(false);
+    }
+    if (!pumpRunning) finishChallenger('timeup');
   }
 
   function pauseChallengerClock() {
@@ -1307,17 +1333,21 @@
   }
 
   function syncLock() {
-    const locked = state.locked || !state.active;
+    // Input stays open for the whole round — even while the consumer is
+    // animating a previous action. Only an ended round or a spent rotation
+    // quota disables a control.
+    const interactive = state.active;
+    const busy = state.locked || state.queued > 0;
     const noSpins = isChallenger() && rotationsLeft() <= 0;
-    boardGrid.classList.toggle('is-locked', locked);
-    gameScreen.classList.toggle('is-locked', locked);
+    boardGrid.classList.toggle('is-locked', !interactive);
+    gameScreen.classList.toggle('is-locked', !interactive);
     gameScreen.classList.toggle('is-no-spins', noSpins);
-    boardGrid.setAttribute('aria-busy', String(locked));
+    boardGrid.setAttribute('aria-busy', String(busy));
     rotBtns.forEach((btn) => {
-      btn.disabled = locked || noSpins;
-      btn.setAttribute('aria-disabled', String(locked || noSpins));
+      btn.disabled = !interactive || noSpins;
+      btn.setAttribute('aria-disabled', String(!interactive || noSpins));
     });
-    $$('.tile.can-pick', boardGrid).forEach((node) => node.setAttribute('aria-disabled', String(locked)));
+    $$('.tile.can-pick', boardGrid).forEach((node) => node.setAttribute('aria-disabled', String(!interactive)));
   }
 
   function clearCoachHints() {
@@ -1383,7 +1413,7 @@
   }
 
   function showBlockMask(cell, options) {
-    if (!state.active || state.locked) return;
+    if (!state.active) return;
     clearTimeout(denyTimer);
     if (deniedCell) deniedCell.classList.remove('is-denied', 'is-ice-denied');
     noReachMask.classList.remove('is-show', 'is-ice');
@@ -1446,6 +1476,82 @@
     toast.textContent = text;
     toast.classList.add('is-show');
     toastTimer = setTimeout(() => toast.classList.remove('is-show'), 1300);
+  }
+
+  /* ------------------------------------------------------------------------
+     Producer → consumer action queue
+     Input handlers only enqueue { type, ... } intents. A single async consumer
+     (pumpActionQueue) applies them to the board in FIFO order, awaiting each
+     action's animation. Input therefore stays open for the whole round: more
+     clicks and rotations are always accepted while a previous action is still
+     animating, and a queued rotation runs as soon as the board is still.
+     ------------------------------------------------------------------------ */
+  function alive(token) {
+    return state.active && token === state.token;
+  }
+
+  function resetActionQueue() {
+    const pending = actionQueue;
+    actionQueue = [];
+    pumpRunning = false;
+    pumpGeneration++;
+    state.queued = 0;
+    for (const action of pending) {
+      if (typeof action.done === 'function') action.done(false);
+    }
+  }
+
+  function enqueueAction(action) {
+    if (!state.active) return false;
+    if (action.type !== 'drop' && actionQueue.length >= MAX_QUEUED_ACTIONS) {
+      showToast('手速太快啦 · 先等果冻排完队');
+      return false;
+    }
+    actionQueue.push(action);
+    state.queued = actionQueue.length;
+    void pumpActionQueue();
+    return true;
+  }
+
+  async function pumpActionQueue() {
+    if (pumpRunning || !state.active || !state.ready) return;
+    pumpRunning = true;
+    const token = state.token;
+    const generation = pumpGeneration;
+    state.locked = true;
+    syncLock();
+    try {
+      while (generation === pumpGeneration && alive(token) && state.ready) {
+        if (state.timeUpPending) break;
+        const action = actionQueue.shift();
+        if (!action) break;
+        state.queued = actionQueue.length;
+        await consumeAction(action, token);
+      }
+    } finally {
+      if (generation === pumpGeneration && token === state.token) {
+        pumpRunning = false;
+        if (state.active && state.timeUpPending) {
+          finishChallenger('timeup');
+        } else if (state.active) {
+          state.locked = false;
+          syncLock();
+          updateCoach();
+          if (isChallenger()) updateChallengeHud();
+        }
+      }
+    }
+  }
+
+  async function consumeAction(action, token) {
+    if (!alive(token)) return;
+    try {
+      if (action.type === 'rotate') await applyRotation(action.dir, token);
+      else if (action.type === 'pick') await applyPick(action.col, token);
+      else if (action.type === 'drop') await applyDropWave(token);
+    } finally {
+      if (typeof action.done === 'function') action.done(true);
+    }
   }
 
   function fitBoard() {
@@ -1810,6 +1916,9 @@
     const reason = state.endReason;
     state.active = false;
     state.locked = true;
+    state.ready = false;
+    state.timeUpPending = false;
+    resetActionQueue();
     state.result = kind;
     clearCoachHints();
     clearReachHint();
@@ -1890,9 +1999,12 @@
     const cfg = resolveLevelConfig(baseCfg.key, seed);
     stopChallengerClock();
     state.token++;
+    resetActionQueue();
     const token = state.token;
     state.active = true;
     state.locked = true;
+    state.ready = false;
+    state.timeUpPending = false;
     state.result = null;
     state.endReason = null;
     state.mode = cfg.key;
@@ -1982,10 +2094,14 @@
     const introWait = introMs > 0 ? introMs + 30 : 30;
     setTimeout(() => {
       if (token !== state.token) return;
+      state.ready = true;
       state.locked = false;
       syncLock();
       updateCoach();
       if (isChallenger()) startChallengerClock(token);
+      // Actions pressed during the intro were queued; consume them now that
+      // the board has settled.
+      if (actionQueue.length) void pumpActionQueue();
     }, introWait);
   }
 
@@ -2018,8 +2134,11 @@
   function teardownGame() {
     stopChallengerClock();
     state.token++;
+    resetActionQueue();
     state.active = false;
     state.locked = true;
+    state.ready = false;
+    state.timeUpPending = false;
     state.roundStartedAt = 0;
     state.roundEndsAt = 0;
     state.clockPausedAt = 0;
@@ -2054,19 +2173,24 @@
     Sound.fx('ui');
   }
 
-  async function rotateBoard(dir) {
-    if (!state.active || state.locked) return;
+  // Producer: a rotation press always joins the queue immediately, even while
+  // the previous action is still animating. The consumer rotates the board
+  // once every tile has settled.
+  function rotateBoard(dir) {
+    if (!state.active) return;
+    enqueueAction({ type: 'rotate', dir: dir === 'ccw' ? 'ccw' : 'cw' });
+  }
+
+  async function applyRotation(dir, token) {
+    if (!alive(token)) return;
     if (state.boardCount === 0) return;
     if (isChallenger() && rotationsLeft() <= 0) {
       showToast('旋转次数用尽啦 · 只能靠摘取继续');
       Sound.fx('deny');
       return;
     }
-    const token = state.token;
-    state.locked = true;
     clearCoachHints();
     clearReachHint();
-    syncLock();
     Sound.playClick(0.76, 1.05);
     Sound.fx('rotate');
     if (motionOK()) {
@@ -2075,10 +2199,10 @@
       boardRotor.style.setProperty('--spin-dur', `${T.spin}ms`);
       boardRotor.classList.add('is-spinning', dir === 'cw' ? 'is-cw' : 'is-ccw');
       await wait(T.spin);
-      if (token !== state.token) return;
+      if (!alive(token)) return;
     } else {
       await wait(1);
-      if (token !== state.token) return;
+      if (!alive(token)) return;
     }
     const oldRects = getTileRects();
     boardRotor.classList.remove('is-spinning', 'is-cw', 'is-ccw');
@@ -2122,11 +2246,8 @@
         { transform: 'scale(1, 1)' },
       ], { duration: 360, easing: 'ease-out' });
     }
-    syncLock();
     await wait(dur(T.drop) + (motionOK() ? 35 : 2));
-    if (token !== state.token) return;
-    state.locked = false;
-    syncLock();
+    if (!alive(token)) return;
     updateCoach();
     updateChallengeHud();
   }
@@ -2153,14 +2274,20 @@
     return cols;
   }
 
-  async function dropChallengerWave() {
-    if (!state.active || state.locked || !isChallenger() || !state.roundStartedAt) return;
-    const token = state.token;
-    state.locked = true;
+  // Public/debug entry: enqueue one cold-snap wave and resolve once the
+  // consumer has actually dropped it. Scheduled waves go straight through
+  // enqueueAction({ type: 'drop' }) from challengerFrame.
+  function dropChallengerWave() {
+    if (!state.active || !isChallenger() || !state.roundStartedAt) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      if (!enqueueAction({ type: 'drop', done: resolve })) resolve(false);
+    });
+  }
+
+  async function applyDropWave(token) {
+    if (!alive(token) || !isChallenger() || !state.roundStartedAt) return;
     clearCoachHints();
     clearReachHint();
-    syncLock();
-    state.nextDropAt += state.cfg.dropEveryMs;
     const free = state.n * state.n - state.boardCount;
     if (free <= 0) {
       finishChallenger('full');
@@ -2219,15 +2346,12 @@
     srStatus.textContent = '';
     void srStatus.offsetWidth;
     srStatus.textContent = `寒潮空投！${summary}，${added.length} 颗落到棋盘顶部。`;
-    syncLock();
     await wait(dur(T.drop) + (motionOK() ? 35 : 2));
-    if (token !== state.token) return;
+    if (!alive(token)) return;
     if (state.boardCount >= state.n * state.n) {
       finishChallenger('full');
       return;
     }
-    state.locked = false;
-    syncLock();
     updateCoach();
     updateChallengeHud();
   }
@@ -2249,8 +2373,15 @@
     showResult(reason === 'clear' ? 'win' : (reason === 'timeup' ? 'score' : 'lose'));
   }
 
-  async function pickTile(col) {
-    if (!state.active || state.locked) return;
+  // Producer: a tap becomes a "pick the bottom tile of column c" intent in the
+  // queue. It is validated and applied by the consumer in FIFO order.
+  function pickTile(col) {
+    if (!state.active) return;
+    enqueueAction({ type: 'pick', col });
+  }
+
+  async function applyPick(col, token) {
+    if (!alive(token)) return;
     const tile = state.board[state.n - 1][col];
     if (!tile) return;
     const sourceNode = tileEls.get(tile.id);
@@ -2259,11 +2390,8 @@
       denyFrozenTile(cellEls[state.n - 1][col], tile);
       return;
     }
-    const token = state.token;
-    state.locked = true;
     clearCoachHints();
     clearReachHint();
-    syncLock();
     const oldRects = getTileRects();
     const startRect = sourceNode.getBoundingClientRect();
     const targetIndex = state.tray.length;
@@ -2308,7 +2436,7 @@
     } else {
       await wait(1);
     }
-    if (token !== state.token) { fly.remove(); return; }
+    if (!alive(token)) { fly.remove(); return; }
     fly.remove();
 
     // The new tile leaves the board and enters the tray before comparison.
@@ -2326,7 +2454,7 @@
 
     if (matchIndex >= 0) {
       await wait(dur(T.pairWait));
-      if (token !== state.token) return;
+      if (!alive(token)) return;
       const pairNodes = [
         traySlots[matchIndex].querySelector('.tray-tile'),
         traySlots[preTray.length - 1].querySelector('.tray-tile'),
@@ -2345,7 +2473,7 @@
       } else {
         await wait(1);
       }
-      if (token !== state.token) return;
+      if (!alive(token)) return;
       const burst = pairRects.length ? unionRect(pairRects) : targetRect;
       const bx = burst.left + burst.width / 2;
       const by = burst.top + burst.height / 2;
@@ -2359,32 +2487,26 @@
       if (state.mode === 'challenge') showToast('配对成功 · 收好两颗果冻');
     } else {
       await wait(dur(T.settle));
-      if (token !== state.token) return;
+      if (!alive(token)) return;
     }
     updateCoach();
 
     if (isChallenger()) {
       updateChallengeHud();
       if (state.boardCount === 0 && state.tray.length === 0) {
-        state.locked = true;
-        syncLock();
         await wait(dur(T.resultDelay));
-        if (token !== state.token) return;
+        if (!alive(token)) return;
         finishChallenger('clear');
         return;
       }
       if (state.tray.length >= trayCapacity()) {
-        state.locked = true;
-        syncLock();
         await wait(dur(T.resultDelay));
-        if (token !== state.token) return;
+        if (!alive(token)) return;
         finishChallenger('tray');
         return;
       }
       // A half-empty tray with an empty board is not a loss here: the next
       // timed drop can still complete the pair, so simply keep playing.
-      state.locked = false;
-      syncLock();
       updateCoach();
       updateChallengeHud();
       return;
@@ -2393,15 +2515,11 @@
     const lost = state.tray.length >= trayCapacity() || (state.boardCount === 0 && state.tray.length > 0);
     const won = state.boardCount === 0 && state.tray.length === 0;
     if (won || lost) {
-      state.locked = true;
-      syncLock();
       await wait(dur(T.resultDelay));
-      if (token !== state.token) return;
+      if (!alive(token)) return;
       showResult(won ? 'win' : 'lose');
       return;
     }
-    state.locked = false;
-    syncLock();
     updateCoach();
   }
 
@@ -2453,7 +2571,7 @@
       btn.addEventListener('click', () => { rotateBoard(btn.dataset.dir); });
     });
     boardGrid.addEventListener('click', (event) => {
-      if (!state.active || state.locked) return;
+      if (!state.active) return;
       const node = event.target.closest ? event.target.closest('.tile.can-pick') : null;
       if (node) {
         pickTile(Number(node.dataset.col));
@@ -2522,6 +2640,9 @@
     state.mode = initial.key;
     state.active = false;
     state.locked = true;
+    state.ready = false;
+    state.queued = 0;
+    state.timeUpPending = false;
     menuScreen.hidden = false;
     challengerScreen.hidden = true;
     gameScreen.hidden = true;
@@ -2553,6 +2674,8 @@
     LEVELS,
     CHALLENGER,
     getState: () => state,
+    getQueue: () => actionQueue.map(({ type, col, dir }) => ({ type, col, dir })),
+    maxQueuedActions: MAX_QUEUED_ACTIONS,
     generateCols: (mode, seed, log = null) => generateCols(resolveLevelConfig(mode, seed >>> 0), seed >>> 0, log),
     resolveLevelConfig,
     verifyLog: (cols, n, log, trayLimit = 5) => verifyLog(cols, n, log, trayLimit),

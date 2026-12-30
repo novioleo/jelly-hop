@@ -62,13 +62,15 @@ try {
   c = await center(`document.querySelector('.rot-btn.rot-ccw')`);
   await page.tap(c.x, c.y);
   await sleep(60);
-  check((await st()).locked === true, 'touch rotation locks during its animation');
+  check((await st()).locked === true, 'touch rotation starts consuming its animation');
+  check(await page.evaluate(`[...document.querySelectorAll('.rot-btn')].every(b=>!b.disabled && b.getAttribute('aria-disabled')==='false')`), 'rotation buttons stay enabled while an action is animating');
   await waitUnlocked();
   await sleep(60);
   const afterRot = await st();
   check(afterRot.moves === 1 && afterRot.boardCount === 25 && afterRot.locked === false, 'reverse rotation works with touch');
 
-  // Rapid double tap must not process two picks while locked.
+  // Rapid double tap: the second tap is queued while the first pick animates
+  // and is consumed as soon as the previous action settles.
   const tappable = await page.evaluate(`(() => { const s=window.__JELLY_DEBUG__.getState(); const c=s.board[s.n-1].findIndex(Boolean); const el=document.querySelector('#boardGrid .tile.can-pick[data-col="'+c+'"]'); const r=el.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2, col:c}; })()`);
   await page.tap(tappable.x, tappable.y);
   await sleep(45);
@@ -76,7 +78,7 @@ try {
   await waitUnlocked();
   await sleep(80);
   s = await st();
-  check(s.moves === afterRot.moves + 1, 'a second tap during the pick animation is ignored', JSON.stringify(s));
+  check(s.moves === afterRot.moves + 2 && s.locked === false, 'a second tap during the pick animation is queued and applied in order', JSON.stringify(s));
 
   // ---- Offline: block all HTTP(S), reload and play one more pick ----
   await page.send('Network.enable');
